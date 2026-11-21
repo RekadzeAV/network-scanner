@@ -1,7 +1,7 @@
 # Архитектура проекта - Network Scanner
 
-**Версия:** 2.4.0  
-**Дата обновления:** 2026-11-02
+**Версия:** 2.4.2  
+**Дата обновления:** 2026-11-19
 
 ## Содержание
 
@@ -14,8 +14,9 @@
 7. [Расширяемость](#расширяемость)
 8. [Производительность и оптимизация](#производительность-и-оптимизация)
 9. [Безопасность архитектуры](#безопасность-архитектуры)
-10. [Событийная архитектура (eventbus)](#событийная-архитектура-eventbus)
-11. [Дополнительные ресурсы](#дополнительные-ресурсы)
+10. [Платформенная абстракция и режимы окна](#платформенная-абстракция-и-режимы-окна)
+11. [Событийная архитектура (eventbus)](#событийная-архитектура-eventbus)
+12. [Дополнительные ресурсы](#дополнительные-ресурсы)
 
 ---
 
@@ -77,17 +78,32 @@ network-scanner/
 │   ├── presenter/          # Презентеры (CLI, JSON, XML)
 │   ├── gui/                # GUI компоненты (Fyne, ~140 файлов)
 │   │   ├── app.go          # Composition Root
-│   │   ├── controller/     # Контроллеры GUI (SRP)
+│   │   ├── app_shortcuts.go        # Глобальные горячие клавиши (Ctrl+/, F1 и т.д.)
+│   │   ├── app_updatecheck.go      # Проверка обновлений
+│   │   ├── app_helpers.go          # Хелперы App
+│   │   ├── content_layout.go       # Разделитель контента (коридор, 2400px)
+│   │   ├── window_mode.go          # Режимы окна (fullscreen/borderless, watcher)
+│   │   ├── logger.go               # NS_DEBUG-логгер GUI
+│   │   ├── results_view.go         # Отображение результатов
+│   │   ├── results_analytics_view.go
+│   │   ├── security_view.go
+│   │   ├── telemetry_settings.go   # Настройки телеметрии
+│   │   ├── operations.go           # Operations Runtime
+│   │   ├── controller/     # Контроллеры GUI (SRP, 10 файлов)
 │   │   │   ├── scan_controller.go
 │   │   │   ├── security_controller.go
 │   │   │   ├── results_controller.go
 │   │   │   ├── topology_controller.go
 │   │   │   ├── tools_controller.go
+│   │   │   ├── devicecontrol_controller.go
+│   │   │   ├── remote_controller.go
+│   │   │   ├── inventory_controller.go
+│   │   │   ├── dashboard_controller.go
+│   │   │   ├── settings_controller.go
 │   │   │   └── settings_manager.go
 │   │   ├── errors/         # Ошибки GUI-слоя
 │   │   ├── inventory/      # Представление инвентаря
-│   │   ├── results_view.go       # Отображение результатов
-│   │   └── operations.go         # Operations Runtime
+│   │   └── theme/          # Темы оформления
 │   ├── topology/           # Построение топологии сети
 │   ├── snmpcollector/      # SNMP сбор данных
 │   ├── security/           # Анализ безопасности
@@ -122,6 +138,7 @@ network-scanner/
 │   ├── plugin/             # Plugin-система (Loader, Manifest, CLI `plugins list`)
 │   ├── benchmark/          # Бенчмарки и perf-regression gate
 │   ├── telemetry/          # Телеметрия (метрики, opt-in)
+│   ├── platform/           # Платформенные обёртки (window/monitor/DPI, Win32)
 │   └── mock/               # Mock-сервисы для тестирования
 ├── scripts/                # Скрипты сборки и тестов
 ├── docs/                   # Документация
@@ -648,6 +665,55 @@ type ResultExporter interface {
 
 ---
 
+## Платформенная абстракция и режимы окна
+
+### Пакет `internal/platform`
+
+Пакет `internal/platform` — обёртка над Win32 API для Windows и `sysinfo` для других платформ:
+
+| Файл | Назначение |
+|------|-----------|
+| `dpi_windows.go` | DPI awareness context (Per-Monitor v2) |
+| `monitor_windows.go` | `GetDpiForMonitor`, `GetMonitorInfo` |
+| `window_windows.go` | `SetWindowPos`, `GetWindowRect`, `SetForegroundWindow` |
+| `fullscreen.go` | `SetFullScreen` — переключение между borderless и native fullscreen |
+| `monitor_enum.go` | `EnumDisplayMonitors` — перечисление мониторов |
+| `keyboard.go` | `RegisterHotKey`, `UnregisterHotKey` |
+| `registry.go` | `GetSystemRegistryValue` — чтение ключей реестра |
+| `window_mode.go` | `applyPendingFullscreen` — кэш HWND, `syncFromWindow` через `IsBorderlessFullscreen` |
+| `platform.go` | Общий интерфейс `Rect`, `MonitorWorkRectForWindow`, `GetMonitorCount` |
+
+### Режимы окна GUI
+
+| Режим | Описание |
+|-------|----------|
+| **Borderless fullscreen** | `SetWindowPos` на размер монитора, `WS_OVERLAPPEDWINDOW` → `WS_POPUP` |
+| **Native fullscreen** | `SetFullScreen` (Win32 `ChangeDisplaySettingsEx`) — переключение разрешения |
+
+Окно `GUI` хранит `fullscreen` в `Pref`, а в `window_mode.go` кэширует `HWND` для Win32-вызовов. При внешнем выходе из fullscreen (ALT+TAB, переключение сессии) окно восстанавливается и центрируется.
+
+### Responsive layout
+
+| Профиль | Aspect | Width | Поведение |
+|---------|--------|-------|-----------|
+| `compact` | ≤1.0 | <1000 | Вертикальный столбец |
+| `normal` | 1.0–1.7 | 1000–1600 | Две колонки |
+| `wide` | 1.7–2.0 | 1600–3000 | Три колонки |
+| `ultrawide` | >2.0 | >3000 | Три колонки + 2400px коридор |
+
+`detectLayoutProfile` (в `internal/gui/layout.go`) и `applyResponsiveLayout` рассчитывают пропорции, размер контента, отступы и вызывают `ApplyLayout` на контроллерах.
+
+### Логирование геометрии (off по умолчанию)
+
+- `NS_GEOM_LOG=1` — лог `ns_geom.log` в рабочей директории (вход/выход fullscreen, `canvas/size/client/monitor/scale/menuHeight`).
+- `NS_GEOM_CYCLE=<ms>` — автоцикл `fullscreen→borderless→restore→fullscreen`.
+
+### Logger GUI (`NS_DEBUG`)
+
+`internal/gui/logger.go` — обёртка поверх Fyne, печатает в stderr при `NS_DEBUG=1`.
+
+---
+
 ## Событийная архитектура (eventbus)
 
 Начиная с v2.3.0 движок сканирования публикует события в шину `internal/eventbus`
@@ -767,6 +833,6 @@ results, err := container.GetScanner().Scan(ctx, cfg, nil)
 
 ---
 
-**Версия документа:** 2.4.0  
-**Последнее обновление:** 2026-11-02
+**Версия документа:** 2.4.2  
+**Последнее обновление:** 2026-11-19
 

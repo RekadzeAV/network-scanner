@@ -11,10 +11,11 @@
 **v2.1 / v2.2 backlogs:** ✅ выполнены
 **Архитектурный слой v2.3 (C1–C7):** ✅ пакеты реализованы с тестами; ✅ интеграция в приложения
 **GUI UX-аудит:** ✅ Все P0/P1/P2-дефекты закрыты (см. [UX_AUDIT.md](UX_AUDIT.md))
+**GUI responsive layout 14–34" + fullscreen:** ✅ в ветке `feature/gui-responsive-layout-14-34` (8 коммитов, см. этап ниже)
 **Тесты:** ✅ 52 пакета ok (`go test ./... -cover`, прогон 2026-10-20)
 **Coverage:** scanner 88.1%; api 95.2%; devicecontrol 90.8%; topology 88.3%; apperror 98.4%; commands 97.4%
 **Race detector:** ✅ `go test -race ./... -short` — 0 FAIL, 0 DATA RACE (2026-10-20; гонки M2 устранены)
-**Дата обновления:** 2026-11-07
+**Дата обновления:** 2026-11-19
 
 ## Завершённые этапы (100%)
 
@@ -133,22 +134,31 @@
 - [x] P2-1: Карточка-секция `buildToolCard` с surface-фоном и рамкой
 - [x] P2-7: Русификация `Devices/Security/Inventory` → `Устройства/Безопасность/Инвентарь`
 
-### Этап P4-security: HTTPS API + audit-log (2026-10-30) ✅
+### Этап GUI: Responsive layout 14–34" + fullscreen (2026-11-14..19) ✅
 
-- [x] HTTPS API: флаги `--api-tls-cert`/`--api-tls-key` (оба обязательны или оба пусты); TLS 1.2+; opt-in; `internal/api/config.go` (`TLSCertFile`/`TLSKeyFile`); `cmd/network-scanner/api_flags.go` (`resolveAPIFlags`); `api_flags_test.go` (7 PASS).
-- [x] remote-exec `--audit-log`: `recordRemoteExecAudit` — пишет dry-run/success/fail; раньше флаг был декоративным; `remote_exec_audit_test.go` (5 PASS).
+Ветка `feature/gui-responsive-layout-14-34` (8 коммитов, `0bf8c23..d5c5405`).
 
-### Этап P4-доп: аудит check-gui (point a) + L2 plugin menu (2026-11-07) ✅
+- [x] Адаптивные профили макета `compact / normal / wide / ultrawide / fullscreen` по ширине канвы и соотношению сторон (`detectLayoutProfile`, `applyResponsiveLayout`) — 14"…34" включая 21:9.
+- [x] `internal/gui/content_layout.go`: коридор `maxWidthLayout` (2400 лог. px) — на ultrawide контент центрируется, а не растягивается.
+- [x] Fullscreen переведён на нативный `fyne.Window.SetFullScreen` (GLFW `SetMonitor`) вместо borderless-трюка с `SetWindowPos`: прямой резайз в обход GLFW рассогласовывал viewport и координаты мыши.
+- [x] `refreshMenuBar()` не вызывает `SetMainMenu` в fullscreen — перестройка menu-overlay посреди GLFW-перехода monitor→window избыточна; меню переставляется при выходе из fullscreen.
+- [x] Кнопка «Полный экран» доступна всегда: `refreshWidgets()` безусловно показывает тулбар, `StopScan` больше его не скрывает.
+- [x] Выход из fullscreen восстанавливает размер и центрирует окно внутри рабочей области монитора.
+- [x] Watcher (500 мс) сверяет состояние с оконным менеджером через `platform.IsBorderlessFullscreen` (совместим с нативным fullscreen: GLFW тоже снимает `WS_CAPTION`).
+- [x] `internal/platform`: `ClientRect` (`GetClientRect`), `MonitorFullRectForWindow`, `SetWindowPos`, чтение/запись стиля окна — для диагностики и borderless-хелперов.
+- [x] Диагностика геометрии окна, off по умолчанию: `NS_GEOM_LOG` (дамп canvas/client/monitor rect и scale каждые 200 мс) и `NS_GEOM_CYCLE` (автоцикл 4 переключений fullscreen) — `internal/gui/geom_logger.go`.
+- [x] Прогресс сканирования портов: probe-based монотонная шкала (`ab623a8`), локализованные этапы (`Ping/Хосты → Ports/Порты → Complete/Готово`).
+- [x] Скорость портового скана: `portProbeTimeoutMax` 500→200 мс, `globalPortProbeBudget` 512→1024, `maxPerHostPortThreads` 64→128, расчёт потоков по фактическому числу alive-хостов.
+- [x] Состояние кнопок при старте/остановке скана (`ScanButton.Disable()` / `StopButton.Enable()`).
+- [x] Диалог «Все порты (N)» с таблицей порт/протокол/состояние/сервис/версия/баннер; усечение подписей чипов портов (`portChipMaxLabelRunes = 26`) против наложения текста.
 
-- [x] check-gui point (a): переписан чек «зашитые vs вычисляемые» `color.RGBA{}`; FAIL только для keyed/позиционных числовых литералов; синхронизирована формулировка §13.
-- [x] L2 GUI-меню «Плагины»: `setupPluginsMenu()`, toggle через манифест, Reload, Dirs(), LoadErrors().
-- [x] P2-8: Детали хоста сгруппированы: «Идентификация / Сеть / Порты»
-- [x] P2-9: Прогресс-бар с `Max=1`
-- [x] P2-10: Фокус-индикатор 2 px primary
-- [x] P2-11: Настройки в отдельном диалоге (`Ctrl+,`, табы «Пресеты»/«Производительность»)
-- [x] P2-12: Настраиваемые колонки таблицы (диалог «Колонки» с чекбоксами)
+**Критерии завершения:** `go build ./...` и `go vet` чисто; `go test ./internal/gui ./internal/gui/controller -short` ok; 4 полных цикла fullscreen через `NS_GEOM_CYCLE` — `canvas.size` равен `GetClientRect` в обоих режимах, `scale` стабилен, окно возвращается внутрь рабочей области; без env-переменных диагностика молчит.
 
-**Итого закрыто:** 70+ дефектов. Остались частично: H-05 (hit-зоны тач), S-05 (aria-describedby — нет API Fyne). Нереализуемо в Fyne v2.7.1: H-04, P2-14, P2-2 tooltip, P2-13 анимации.
+**Открытые хвосты этапа (не блокирующие):**
+- [ ] Empty-состояние результатов при очень узкой колонке: подпись сворачивается в вертикальный столбик букв (дефект `buildResultsEmptyState` / `GridWrap`+`VBox`, к fullscreen не относится).
+- [ ] Портретный второй монитор (рабочая область уходит в отрицательный Y) — математика `CenterOnScreen` требует проверки.
+
+**Итого закрыто:** 70+ дефектов аудита + 16 пунктов этапа responsive layout/fullscreen. Остались частично: H-05 (hit-зоны тач), S-05 (aria-describedby — нет API Fyne). Нереализуемо в Fyne v2.7.1: H-04, P2-14, P2-2 tooltip, P2-13 анимации.
 
 ### Этап E: Аудит и security hardening (2026-09-23)
 - [x] E0 Regression `internal/topology` — исправлен (48/48 пакетов green)
@@ -176,10 +186,8 @@
 
 ## 🟡 MEDIUM: Текущий приоритет
 
-### M1: Повышение core coverage до 85%+
-**Текущее:** scanner 84.7%, api 82.6%, devicecontrol 73.5% | **Цель:** 85%+ | **Оценка:** 4-5 дней
-
-**Что нужно сделать:** дописать тесты для критических пакетов (scanner, api, devicecontrol).
+### M1: Повышение core coverage до 85%+ ✅ (закрыто 2026-11-19)
+**Фактическое:** scanner 88.1%, api 95.2%, devicecontrol 90.8% | **Цель:** 85%+ | ✅
 
 **Критерии завершения:**
 - [x] M1 (core coverage ≥ 85%: scanner 88.1%, api 95.2%, devicecontrol 90.8%)
@@ -195,13 +203,13 @@
 - [x] `docs/CLI_REFERENCE.md`
 - [x] `.github/CODEOWNERS`
 - [x] `CONTRIBUTING.md` (branching, commits, ответственность)
-- [ ] Актуализировать `docs/ARCHITECTURE.md` под v2.3
+- [x] `docs/GUI.md` — актуализирован 2026-11-19 (fullscreen на нативном `SetFullScreen`, этап responsive layout, диагностика `NS_GEOM_LOG`/`NS_GEOM_CYCLE`, `platform.ClientRect`)
+- [x] `docs/ARCHITECTURE.md` — приведён к v2.3/v2.4 (eventbus, cobra-CLI, plugin layer) 2026-11-19
 - [ ] Автогенерация docs (godoc → `docs/dev/`)
-- [ ] Обновить `docs/GUI.md`
 
 ### M4: Добавить performance benchmarks
 - [x] Пакет `internal/benchmark` (замеры сканирования)
-- [ ] Бенчмарки для парсинга/экспорта (topology, report)
+- [x] Бенчмарки парсинга/экспорта: `internal/benchmark/topology_report_bench_test.go` (BuildTopology 10/100/1000, ToJSON, SaveGraphML, ToText/ToDOT, RenderScanHTML), `internal/topology/benchmarks_test.go`, `internal/report/bench_test.go` (HTML/Security/PDF)
 
 ## 🟢 LOW: По желанию
 
@@ -231,18 +239,34 @@
 > CI, touch-жесты, тестирование на устройствах).
 
 ### L4: Telemetry (опционально)
-- [ ] L4.1 Опциональная анонимная телеметрия
-- [ ] L4.2 Opt-out + privacy policy
+- [x] L4.1 Опциональная анонимная телеметрия — `internal/telemetry` (очередь событий, `SetEnabled`/`IsEnabled`, стата `GetStats`, race-clean тесты)
+- [x] L4.2 Opt-out — переключатель в GUI (`telemetry_settings.go`), флаг `Enabled` в конфиге, ключ Preferences `telemetry.enabled`
 - [ ] L4.3 Error reporting с consent
-- [ ] L4.4 Документация телеметрии
+- [ ] L4.4 Документация телеметрии (privacy policy, состав собираемых событий)
+
+### E7: Расширения (после релиза v2.3.0) — сводка статуса
+
+| Расширение | Статус | Где |
+|---|---|---|
+| UDP-скан | ✅ | ветка `feature/p2-udp-scan` (P2-2), `internal/network` UDP prober |
+| Event-driven GUI | ✅ | ветка `feature/p2-event-gui` (P2-5), `internal/gui/event_bus.go` |
+| Docker-доставка | ✅ | ветка `feature/p3-docker` (P3-1), `Dockerfile` multi-stage + `docker-compose.yml` |
+| systemd unit | ✅ | ветка `feature/p3-daemon` (P3-2) |
+| Strict TLS в remote-exec | ✅ | ветка `feature/p1-tls-remoteexec` (P1-1), `MinVersion: TLS1.2`, `InsecureSkipVerify=false` по умолчанию |
+| Audit-log (JSONL) | ✅ | ветка `feature/p1-audit-log` (P1-2), `internal/audit` |
+| plugin-probes | ✅ | `internal/scanner/plugin/builtin_probes.go` (`ServiceProbe`) |
+| Prometheus метрики | ✅ | `internal/metrics` (Registry/Counter/Gauge/Histogram, exposition) |
+| hostlist importer | 🟡 код есть, в CLI/GUI не подключён | `internal/network/hostlist_importer.go` (TXT/CSV/JSON) |
+| PDF-отчёты | 🟡 только отдельная утилита | `cmd/md2pdf` (markdown→PDF), не встроено в `scan`/GUI |
+| ICMP ping → docs/тесты | 🟡 | `internal/network` prober, документация неполная |
 
 ## 🔴 SECURITY: Остаточные риски (из аудита)
 
 - [x] REST API: Bearer Token auth (P0-1)
 - [x] remote-exec: dry-run по умолчанию (P0-2)
 - [x] device-control: confirm для reboot (P0-3)
-- [ ] TLS в remoteexec — best-effort, требуется строгий режим верификации
-- [ ] Аудит-лог для всех изменяющих операций (частично реализован)
+- [x] TLS strict в remote-exec: `MinVersion: TLS1.2`, `InsecureSkipVerify=false` по умолчанию (P1-1)
+- [ ] Audit-log для всех изменяющих операций (сейчас только remote-exec, device-control — нет)
 
 ## 📅 План релизов
 
@@ -260,10 +284,13 @@
 
 ### v2.4.0 (Q4 2026)
 **Цель:** Интеграция архитектурного слоя v2.3
-- E6: eventbus в scan-цикл
-- E6: configvalidation в CLI startup
-- Event-driven GUI через eventbus
-- Расширения E7 (ICMP, UDP, PDF, plugin-probes)
+- [x] E6: eventbus в scan-цикл (`internal/eventbus` → `builder.Container.WithEventBus`)
+- [x] E6: configvalidation в CLI startup (`internal/configvalidation`)
+- [x] Event-driven GUI через eventbus (P2-5)
+- [x] E7: UDP-скан (P2-2), plugin-probes, Docker (P3-1), systemd (P3-2), strict TLS (P1-1)
+- [ ] E7: hostlist importer подключён в CLI/GUI (в коде есть, не интегрирован)
+- [ ] E7: PDF-отчёты встроены в `scan`/GUI (сейчас только `cmd/md2pdf`)
+- [ ] SECURITY: audit-log для всех изменяющих операций (device-control, export)
 
 ### v3.0.0 (Q1 2027)
 - Метрики Prometheus + structured logging
@@ -283,13 +310,13 @@
 
 ### Performance
 - CLI размер: ~60.6 MB
-- GUI размер: ~58.5 MB
-- Планируется: ldflags `-s -w` + upx для уменьшения
+- GUI размер: ~33.9 MB (`ldflags -s -w`)
+- Бенчмарки: 100+ функций (`internal/benchmark/`, `internal/scanner/benchmarks_test.go`, `internal/topology/benchmarks_test.go`, `internal/report/bench_test.go`)
 
 ### Code Quality
 - `go build ./...` — чисто
 - `golangci-lint run` — 0 замечаний
-- `go test ./... -short` — 48/48 ok
+- `go test ./... -short` — 52/52 ok
 
 ## 🔄 Процесс разработки
 

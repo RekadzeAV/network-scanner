@@ -22,11 +22,12 @@
 | Coverage критических пакетов | scanner 88.1%, api 95.5%, devicecontrol 90.8%, topology 88.3% (цель 85% ✅) |
 | Архитектурный слой v2.3 | ✅ plugin/eventbus/commands/apperror/configvalidation/benchmark (eventbus подключён к scan-циклу, E6) |
 | GUI UX-аудит | ✅ Все P0/P1/P2-дефекты закрыты (см. [docs/UX_AUDIT.md](docs/UX_AUDIT.md)) |
+| GUI responsive layout 14–34" + fullscreen | ✅ адаптивные профили макета, нативный fullscreen (см. [docs/GUI.md](docs/GUI.md)) |
 | CLI размер | 60.6 MB |
-| GUI размер | 58.5 MB |
+| GUI размер | 33.9 MB (`ldflags -s -w`) |
 
 **Текущая версия:** v2.4.0
-**Фокус развития:** расширения E7 (ICMP/UDP/PDF/plugin-probes), event-driven GUI, метрики
+**Фокус развития:** E7-остатки (hostlist importer в CLI/GUI, PDF-отчёты из `scan`), audit-log для всех изменяющих операций, L4.3/L4.4 (error reporting + privacy)
 
 ---
 
@@ -67,6 +68,7 @@ network-scanner/
 │   │   └── dpi_windows.go  # DPI awareness для Windows
 │   └── gui/                # GUI точка входа
 ├── internal/
+│   ├── platform/           # Системные вызовы (DPI awareness, Win32 rect/window style)
 │   ├── builder/            # DI Container и сборка зависимостей
 │   ├── contracts/          # Service interfaces (общие интерфейсы)
 │   ├── services/           # Service wrappers и factory
@@ -74,20 +76,36 @@ network-scanner/
 │   │   ├── scanner.go      # NetworkScanner
 │   │   ├── interfaces.go   # Интерфейсы (NetworkProber, PortScanner, и т.д.)
 │   │   ├── deviceclassifier/ # Определение типов устройств
+│   │   ├── plugin/         # Plugin-система probe-обработчиков
 │   │   └── daemon/         # Daemon mode для фоновой работы
+│   ├── eventbus/           # Шина событий (E6)
+│   ├── configvalidation/   # Валидация конфигурационных схем
+│   ├── benchmark/          # Бенчмарки и baseline производительности
+│   ├── commands/           # Единый слой диспатча команд
+│   ├── apperror/           # Типизированные ошибки со стабильными кодами
+│   ├── features/           # Feature flags
 │   ├── network/            # Сетевые операции
 │   │   ├── network.go      # Определение сети, парсинг CIDR
 │   │   ├── prober.go       # NetworkProber (ping, ARP)
 │   │   ├── port_scanner.go # PortScanner (TCP/UDP)
+│   │   ├── hostlist_importer.go # Импорт списков хостов (TXT/CSV/JSON)
 │   │   └── parser.go       # Парсинг диапазонов
 │   ├── display/            # Вывод результатов (CLI)
 │   ├── presenter/          # Презентеры (CLI, JSON, XML)
-│   ├── gui/                # GUI компоненты (Fyne)
-│   │   ├── app.go          # Главный файл GUI
-│   │   ├── scan_controller.go    # Контроллер сканирования
-│   │   ├── topology_controller.go # Контроллер топологии
-│   │   ├── results_view.go       # Отображение результатов
-│   │   └── operations.go         # Operations Runtime
+│   ├── gui/                # GUI компоненты (Fyne, ~140 файлов)
+│   │   ├── app.go          # Composition Root (App, NewApp, Run)
+│   │   ├── geom_logger.go  # Диагностика геометрии (NS_GEOM_LOG, NS_GEOM_CYCLE)
+│   │   ├── content_layout.go # maxWidthLayout для ultrawide
+│   │   ├── window_mode.go  # Контроллер fullscreen/windowed
+│   │   ├── controller/     # Контроллеры GUI (SRP)
+│   │   │   ├── scan_controller.go
+│   │   │   ├── security_controller.go
+│   │   │   ├── results_controller.go
+│   │   │   ├── topology_controller.go
+│   │   │   ├── tools_controller.go
+│   │   │   └── settings_manager.go
+│   │   ├── errors/         # Обработка ошибок GUI
+│   │   └── inventory/      # Представление инвентаря
 │   ├── topology/           # Построение топологии сети
 │   ├── snmpcollector/      # SNMP сбор данных
 │   ├── security/           # Анализ безопасности
@@ -98,7 +116,9 @@ network-scanner/
 │   ├── inventory/          # Инвентаризация (SQLite)
 │   ├── comparator/         # Сравнение снапшотов
 │   ├── alerting/           # Система уведомлений
-│   ├── api/                # REST API
+│   ├── api/                # REST API (Bearer-token auth, /metrics)
+│   ├── metrics/            # Prometheus метрики (Counter/Gauge/Histogram)
+│   ├── telemetry/          # Телеметрия (метрики, opt-in)
 │   ├── report/             # Экспорт отчетов (PDF/HTML)
 │   ├── banner/             # Banner grabbing
 │   ├── osdetect/           # Определение ОС

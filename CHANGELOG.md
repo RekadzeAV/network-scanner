@@ -7,6 +7,20 @@
 
 ## [Unreleased]
 
+### 2026-11-14..19: GUI — responsive layout 14–34" + fullscreen + актуализация docs
+
+- **Responsive layout 14–34":** `detectLayoutProfile` (compact/normal/wide/ultrawide по aspect ratio и ширине), `applyResponsiveLayout` на контроллерах, коридор 2400 px для ultrawide в `content_layout.go`.
+- **Нативный fullscreen:** `SetFullScreen` (Win32 `ChangeDisplaySettingsEx`) вместо borderless; watcher 500 мс через `platform.IsBorderlessFullscreen`; восстановление размера+центрирование при внешнем выходе.
+- **Menu bar:** `refreshMenuBar` без `SetMainMenu` в fullscreen (гонка с GLFW monitor→window); тулбар виден всегда.
+- **Диагностика геометрии (off по умолчанию):** `NS_GEOM_LOG=1` (лог `ns_geom.log`), `NS_GEOM_CYCLE=<ms>` (автоцикл fullscreen→borderless→restore).
+- **GUI.md:** переписана секция `window_mode.go` (методы, обоснование), профили, fullscreen, профили компоновки, диагностика геометрии; исправлен пустой дубль заголовка `## Платформы`, добавлен `F11` в горячие клавиши.
+- **USER_GUIDE.md:** исправлена битая строка в разделах размеров панелей; добавлены профили компоновки (таблица), полный экран, практические ограничения (чипы 26 рун, диалог «Все порты (N)»), раздел «Диагностика проблем с окном» (PowerShell/bash).
+- **ARCHITECTURE.md:** обновлена дата (2026-11-19), добавлена секция «Платформенная абстракция и режимы окна» (пакет `internal/platform`, профили, logger GUI).
+- **CLI_REFERENCE.md:** полностью переписана по коду `cmd/network-scanner/cmd/scan_cobra.go` — `scan` (cobra-флаги), `inventory` (`list`/`diff`/`save`), `remote-exec` (`--transport`/`--target`/`--dry-run`/`--execute`), `device-control` (`--action`/`--target`/`--audit-log`), `plugins list`, REST API (`--api`/`--api-token`/`--api-tls-cert`/`--api-tls-key`).
+- **README.md:** обновлены метрики (GUI 33.9 MB), responsive layout, структура, фокус развития (E7-остатки, audit-log, L4.3/L4.4).
+- **PROJECT_STRUCTURE.md:** полная пересборка дерева (dpi_windows.go, platform/win32, v2.3-пакеты, gui/ новые файлы, remoteexec TLS strict, release-build/).
+- **Проверки:** `go build ./...` чисто; `go vet ./internal/gui ./internal/platform` чисто; `go test ./internal/gui ./internal/gui/controller -short` ok; `go test ./internal/scanner -short` ok.
+
 ### 2026-11-12: GUI-аудит D-06/N-09/N-03/N-04/S-05 + инфраструктура (docs)
 
 - **D-06 docs/GUI.md:** полная пересборка структуры по `git ls-files` (убран дубль `topology_interactive_map.go`, тестовые файлы; добавлены `controller/` (10 файлов) и `errors/` (3); версия док-та 2.4.1, дата 2026-11-10); gofmt `event_bus*.go`.
