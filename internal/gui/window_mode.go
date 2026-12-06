@@ -216,18 +216,54 @@ func (c *windowModeCtrl) enterFullscreen() {
 	c.refreshMenuBar()
 	c.refreshUI()
 	// Дефект: после SetFullScreen окно могло уходить за границы монитора.
-	// Ранее это выравнивалось через platform.SetWindowPos, но прямой вызов
-	// Win32 в обход GLFW не даёт драйверу события resized/moved, из-за чего
-	// canvas.scale остаётся рассогласован с фактическим DPI → курсор «смещён»
-	// (клик приходится опускать ниже кнопки). Используем scale-безопасный
-	// Fyne API CenterOnScreen: для полноэкранного окна это и есть позиция
-	// монитора, а масштаб канвы не трогается.
+	// Выравниваем scale-безопасным Fyne API CenterOnScreen (для полноэкранного
+	// окна это позиция монитора), затем форсируем пересчёт масштаба канвы.
 	time.AfterFunc(150*time.Millisecond, func() {
 		fyne.Do(func() {
 			if c.app != nil && c.app.myWindow != nil {
 				c.app.myWindow.CenterOnScreen()
 			}
+			c.forceScaleRefresh()
 		})
+	})
+}
+
+// forceScaleRefresh заставляет Fyne пересчитать масштаб канвы (detectScale).
+//
+// В Fyne v2.7.1 detectScale вызывается только в processMoved, но НЕ в
+// processResized (internal/driver/glfw/window.go). При переходе в fullscreen
+// меняется размер окна, а событие move может не прийти — тогда canvas.scale
+// остаётся старым, и координаты мыши проецируются по устаревшему масштабу
+// (курсор «смещён», клик приходится опускать ниже кнопки).
+//
+// Решение: сдвигаем окно на 1px и обратно, СОХРАНЯЯ размер (только позиция).
+// Это порождает WM_MOVE → processMoved → пересчёт scale, но не меняет размер,
+// поэтому нет рассинхрона viewport/canvas (в отличие от прямого SetWindowPos с
+// новым размером). Nil-безопасно; no-op без валидного HWND.
+func (c *windowModeCtrl) forceScaleRefresh() {
+	if c.app == nil || c.app.myWindow == nil {
+		return
+	}
+	native, ok := c.app.myWindow.(driver.NativeWindow)
+	if !ok {
+		return
+	}
+	native.RunNative(func(ctx any) {
+		hwnd := c.hwnd
+		if wc, ok := ctx.(driver.WindowsWindowContext); ok && wc.HWND != 0 {
+			hwnd = wc.HWND
+		}
+		if hwnd == 0 {
+			return
+		}
+		rect, ok := platform.WindowRect(hwnd)
+		if !ok || rect.Width() <= 0 || rect.Height() <= 0 {
+			return
+		}
+		w, h := rect.Width(), rect.Height()
+		// Сдвиг на 1px и возврат: только позиция, размер неизменен.
+		_ = platform.SetWindowPos(hwnd, rect.Left+1, rect.Top, w, h, true)
+		_ = platform.SetWindowPos(hwnd, rect.Left, rect.Top, w, h, true)
 	})
 }
 
@@ -257,6 +293,8 @@ func (c *windowModeCtrl) exitFullscreen() {
 					c.app.myWindow.Resize(size)
 					c.app.myWindow.CenterOnScreen()
 				}
+				// Пересчитываем масштаб канвы после смены режима (см. forceScaleRefresh).
+				c.forceScaleRefresh()
 			})
 		})
 	}
