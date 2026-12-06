@@ -1,7 +1,7 @@
 # Структура проекта Network Scanner
 
 **Версия:** 2.4.0  
-**Дата обновления:** 2026-09-15
+**Дата обновления:** 2026-11-19
 
 ## Текущая структура (актуальная)
 
@@ -10,10 +10,16 @@ network-scanner/
 ├── cmd/
 │   ├── network-scanner/    # CLI точка входа
 │   │   ├── main.go         # Точка входа CLI
-│   │   └── cmd/            # Команды CLI (scan, security, topology, и т.д.)
-│   └── gui/                # GUI точка входа
+│   │   ├── api_flags.go    # Флаги HTTPS API (--api-tls-cert/--api-tls-key)
+│   │   ├── cmd/            # Команды CLI (scan, security, topology, plugins, inventory, remote-exec, device-control)
+│   │   └── dpi_windows.go  # DPI awareness для Windows
+│   ├── gui/                # GUI точка входа
+│   └── md2pdf/             # Конвертация markdown в PDF
 ├── internal/
-│   ├── platform/           # Кроссплатформенные системные утилиты (DPI awareness)
+│   ├── platform/           # Кроссплатформенные системные вызовы (DPI awareness, Win32 rect/window style)
+│   │   ├── dpi.go
+│   │   ├── dpi_windows.go  # Per-Monitor V2 DPI awareness
+│   │   └── win32_windows.go # GetWindowRect, GetClientRect, MonitorFromWindow, SetWindowPos, IsBorderlessFullscreen
 │   ├── builder/            # DI Container и сборка зависимостей
 │   ├── contracts/          # Service interfaces (общие интерфейсы)
 │   ├── services/           # Service wrappers и factory
@@ -21,39 +27,45 @@ network-scanner/
 │   │   ├── scanner.go      # NetworkScanner
 │   │   ├── interfaces.go   # Интерфейсы (NetworkProber, PortScanner, и т.д.)
 │   │   ├── deviceclassifier/ # Определение типов устройств
-│   │   ├── plugin/         # (v2.3 C1) Plugin-система probe-обработчиков
+│   │   ├── plugin/         # Plugin-система probe-обработчиков (v2.3 C1)
 │   │   └── daemon/         # Daemon mode для фоновой работы
-│   ├── eventbus/           # (v2.3 C2) Шина событий для decoupling
-│   ├── configvalidation/   # (v2.3 C3) Валидация конфигурационных схем
-│   ├── benchmark/          # (v2.3 C4) Бенчмарки и baseline производительности
-│   ├── commands/           # (v2.3 C5) Единый слой диспатча команд CLI/GUI/API
-│   ├── apperror/           # (v2.3 C6) Единая обработка ошибок со стабильными кодами
-│   ├── features/           # (v2.3) Feature flags
-│   ├── integration/        # (v2.3 C7) Интеграционные тесты пайплайна
+│   ├── eventbus/           # Шина событий для decoupling (v2.3 C2, E6)
+│   ├── configvalidation/   # Валидация конфигурационных схем (v2.3 C3)
+│   ├── benchmark/          # Бенчмарки и baseline производительности (v2.3 C4)
+│   ├── commands/           # Единый слой диспатча команд CLI/GUI/API (v2.3 C5)
+│   ├── apperror/           # Единая обработка ошибок со стабильными кодами (v2.3 C6)
+│   ├── features/           # Feature flags (v2.3)
+│   ├── integration/        # Интеграционные тесты пайплайна (v2.3 C7)
 │   ├── network/            # Сетевые операции
 │   │   ├── network.go      # Определение сети, парсинг CIDR
 │   │   ├── prober.go       # NetworkProber (ping, ARP)
 │   │   ├── port_scanner.go # PortScanner (TCP/UDP)
+│   │   ├── hostlist_importer.go # Импорт списков хостов (TXT/CSV/JSON)
 │   │   └── parser.go       # Парсинг диапазонов
 │   ├── display/            # Вывод результатов (CLI)
 │   ├── presenter/          # Презентеры (CLI, JSON, XML)
-│   ├── gui/                # GUI компоненты (Fyne)
-│   │   ├── app.go          # Главный файл GUI
-│   │   ├── scan_controller.go    # Контроллер сканирования
-│   │   ├── topology_controller.go # Контроллер топологии
-│   │   ├── results_view.go       # Отображение результатов
-│   │   └── operations.go         # Operations Runtime
+│   ├── gui/                # GUI компоненты (Fyne, ~140 файлов)
+│   │   ├── app.go          # Composition Root (App, NewApp, Run)
+│   │   ├── window_mode.go  # Контроллер fullscreen/windowed (ToggleFullscreen, watcher)
+│   │   ├── content_layout.go # maxWidthLayout для ultrawide (2400 лог. px)
+│   │   ├── geom_logger.go  # Диагностика геометрии (NS_GEOM_LOG, NS_GEOM_CYCLE)
+│   │   ├── controller/     # Контроллеры GUI (SRP, 10 файлов)
+│   │   ├── errors/         # Обработка ошибок GUI (3 файла)
+│   │   └── inventory/      # Представление инвентаря
 │   ├── topology/           # Построение топологии сети
 │   ├── snmpcollector/      # SNMP сбор данных
 │   ├── security/           # Анализ безопасности
+│   ├── cve/                # Поиск уязвимостей (CVE-базы)
 │   ├── audit/              # Аудит открытых портов
 │   ├── risksignature/      # Risk Signatures
 │   ├── devicecontrol/      # Device Control (HTTP API)
-│   ├── remoteexec/         # Remote Exec (SSH/WMI/WinRM)
+│   ├── remoteexec/         # Remote Exec (SSH/WMI/WinRM, TLS strict)
 │   ├── inventory/          # Инвентаризация (SQLite)
 │   ├── comparator/         # Сравнение снапшотов
 │   ├── alerting/           # Система уведомлений
-│   ├── api/                # REST API
+│   ├── api/                # REST API (Bearer-token auth, HTTPS, /metrics endpoint)
+│   ├── metrics/            # Prometheus метрики (Registry, Counter, Gauge, Histogram)
+│   ├── telemetry/          # Телеметрия (метрики, opt-in)
 │   ├── report/             # Экспорт отчетов (PDF/HTML)
 │   ├── banner/             # Banner grabbing
 │   ├── osdetect/           # Определение ОС
@@ -71,10 +83,12 @@ network-scanner/
 │   └── legacy/             # Архивированный код
 ├── scripts/                # Скрипты сборки и тестов
 ├── docs/                   # Документация
+│   └── dev/godoc/          # Сгенерированная godoc-справка (GODOC_DUMP.txt)
 ├── config/                 # Конфигурационные файлы
 ├── inventory/              # База данных инвентаризации (SQLite)
 ├── build/                  # Локальные артефакты (в .gitignore)
 │   └── release/            # Выход релизных скриптов (YYYY-MM-DD-N/)
+├── release-build/          # Артефакты сборки (test/ и release/)
 ├── .github/workflows/      # CI/CD
 ├── go.mod                  # Зависимости проекта
 ├── go.sum                  # Checksums зависимостей

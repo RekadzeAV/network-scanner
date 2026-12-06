@@ -1,257 +1,114 @@
-# Сканер локальной сети
+# Документация Network Scanner
 
-Кроссплатформенная утилита для сканирования локальной сети с детальной аналитикой.
+Индекс документации проекта. Канонический статус работ — [ROADMAP.md](ROADMAP.md).
 
-## Возможности
+> **Дата актуализации:** 2026-11-19
+> **Стек:** Go 1.25 · Fyne v2.7.1 · Cobra v1.10 · modernc.org/sqlite
+> **Ветка разработки:** `feature/gui-responsive-layout-14-34`
 
-- 🔍 Автоматическое определение локальной сети
-- 📡 Сканирование активных хостов
-- 🔌 Сканирование портов TCP
-- 🖥️ Определение типов устройств
-- 📊 Аналитика по протоколам и портам
-- 🏷️ Определение производителя по MAC адресу
-- 📋 Красивый табличный вывод результатов
-- 🧭 GUI-подрежимы результатов `Devices/Security` на вкладке сканирования
-- 🧰 `Operations Center` с историей операций и действиями `Retry/Cancel`
-- 🧾 `Host Details Drawer` с быстрыми действиями по выбранному хосту
-- 🛡️ `Security Dashboard` с агрегированными findings и HTML-экспортом отчета
+## Основные документы
 
-## Требования
+| Документ | Назначение |
+|----------|-----------|
+| [../README.md](../README.md) | **Главный документ проекта** — обзор, возможности, быстрый старт |
+| [ROADMAP.md](ROADMAP.md) | Канонический roadmap: выполнено / в работе / план |
+| [USER_GUIDE.md](USER_GUIDE.md) | Руководство пользователя (GUI + CLI, профили макета, диагностика) |
+| [GUI.md](GUI.md) | Архитектура GUI: контроллеры, режимы окна, профили компоновки, темы |
+| [CLI_REFERENCE.md](CLI_REFERENCE.md) | Справочник CLI-команд и флагов (cobra) |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Архитектура: слои, поток данных, eventbus, platform, метрики |
+| [TECHNICAL.md](TECHNICAL.md) | Технические детали: алгоритмы, зависимости, ограничения |
+| [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md) | Дерево каталогов и назначение пакетов |
+| [../CHANGELOG.md](../CHANGELOG.md) | История изменений |
+| [PROJECT_PROMPT.md](PROJECT_PROMPT.md) | Единый промт/технический контекст проекта |
 
-- Go 1.24 или выше
-- Для получения MAC адресов может потребоваться запуск с правами администратора (на некоторых системах)
+## Установка, сборка, запуск
 
-> **Для macOS:** См. подробную инструкцию в [INSTALL.md](INSTALL.md)
+| Документ | Назначение |
+|----------|-----------|
+| [INSTALL.md](INSTALL.md) | Установка (кроссплатформенно) |
+| [INSTALL_WINDOWS.md](INSTALL_WINDOWS.md) | Установка на Windows |
+| [INSTALL_LINUX_CROSS_COMPILER.md](INSTALL_LINUX_CROSS_COMPILER.md) | Кросс-сборка Windows→Linux |
+| [QUICKSTART-macOS.md](QUICKSTART-macOS.md) | Быстрый старт на macOS |
+| [QUICKSTART_WINDOWS_BUILD.md](QUICKSTART_WINDOWS_BUILD.md) | Быстрая сборка на Windows |
+| [BUILD_REQUIREMENTS_WINDOWS.md](BUILD_REQUIREMENTS_WINDOWS.md) | Требования к сборке на Windows |
+| [BUILD_STRUCTURE.md](BUILD_STRUCTURE.md) | Структура каталогов релизной сборки |
+| [CROSS_COMPILATION_WINDOWS.md](CROSS_COMPILATION_WINDOWS.md) | Кросс-компиляция с Windows |
+| [CROSS_COMPILATION_QUICKREF.md](CROSS_COMPILATION_QUICKREF.md) | Краткий справочник кросс-компиляции |
+| [SETUP_WINDOWS_CROSS_COMPILE.md](SETUP_WINDOWS_CROSS_COMPILE.md) | Настройка окружения кросс-сборки |
+| [GIT_SETUP.md](GIT_SETUP.md) | Настройка Git |
+| [deployment.md](deployment.md) | Развёртывание (systemd, .deb/.rpm, Docker) |
 
-## Быстрый старт
+**Релизный путь артефактов:** `release-build/test/` (тестовые) и `release-build/release/` (релизные). Сборка — `release-build/make.ps1` или `make gui` / `make cli`.
 
-### CLI версия (командная строка)
+## Качество, UI/UX, безопасность
 
-```bash
-# Установите зависимости
-go mod download
+| Документ | Назначение |
+|----------|-----------|
+| [GUI_DESIGN_RECOMMENDATIONS.md](GUI_DESIGN_RECOMMENDATIONS.md) | Рекомендации по дизайну GUI и чек-лист аудита |
+| [UX_AUDIT.md](UX_AUDIT.md) | Аудит UX |
+| [GUI_SMOKE_CHECKLIST.md](GUI_SMOKE_CHECKLIST.md) | Чек-лист GUI smoke-проверок |
+| [GRAPHML_COMPATIBILITY_CHECK.md](GRAPHML_COMPATIBILITY_CHECK.md) | Ручная проверка совместимости GraphML (yEd/Gephi) |
+| [LOGGING.md](LOGGING.md) | Система логирования |
+| [TEST_NETWORK_PROFILE.md](TEST_NETWORK_PROFILE.md) | Профиль тестовой сети |
+| [swagger.yaml](swagger.yaml) | Спецификация REST API (требует regenerate под v2.3+) |
+| [../SECURITY.md](../SECURITY.md) | Политика безопасности |
 
-# Соберите для текущей платформы
-go build -o network-scanner ./cmd/network-scanner
+## Планы и отчётные документы цикла 2026-09-15
 
-# Запустите сканер (автоматически определит сеть)
-./network-scanner
-```
+| Документ | Назначение |
+|----------|-----------|
+| [UNIFIED_OPTIMIZED_PLAN_2026-09-15.md](UNIFIED_OPTIMIZED_PLAN_2026-09-15.md) | Единый оптимизированный план работ |
+| [THREE_PLANS_ANALYSIS_2026-09-15.md](THREE_PLANS_ANALYSIS_2026-09-15.md) | Сравнительный анализ трёх планов |
+| [FINAL_PLAN_2026-09-15.md](FINAL_PLAN_2026-09-15.md) | Итоговый план цикла |
 
-### GUI версия (графический интерфейс)
+## Аудит и управление проектом
 
-```bash
-# Установите зависимости
-go mod download
+- [audit/README.md](audit/README.md) — серия аудит-отчётов (инвентаризация, C4, docs, traceability, tech debt, security, CI/CD, onboarding, maintenance)
+- [adr/0001-project-governance.md](adr/0001-project-governance.md) — Architecture Decision Records
+- [dev/README.md](dev/README.md) — документация разработчика (godoc-справка)
+- [dev/BRANCH_PURPOSE.md](dev/BRANCH_PURPOSE.md) — назначение веток
+- [dev/RULESETS.md](dev/RULESETS.md) — правила репозитория и CI
 
-# Соберите GUI версию
-go build -o network-scanner-gui ./cmd/gui
-
-# Запустите GUI приложение
-./network-scanner-gui
-```
-
-### Smoke-проверка адаптивности GUI (разрешение/DPI)
+## Проверки и smoke-тесты
 
 ```bash
 # Linux/macOS
-./scripts/smoke-gui-resolution.sh ./network-scanner-gui
-```
-
-```powershell
-# Windows PowerShell
-.\scripts\smoke-gui-resolution.ps1 -GuiExe .\network-scanner-gui.exe
-```
-
-Скрипты запускают GUI и печатают матрицу ручной проверки (`1366x768` ... `4K`) и критерии приемки для оконного и полноэкранного режимов.
-
-## Установка
-
-### Сборка из исходников
-
-```bash
-# Перейдите в директорию проекта
-cd "Сканер локальной сети"
-
-# Установите зависимости
-go mod download
-
-# Соберите для текущей платформы
-go build -o network-scanner
-
-# Или используйте скрипты сборки:
-# macOS (рекомендуется)
-chmod +x scripts/build-macos.sh
-./scripts/build-macos.sh
-
-# Linux/macOS (все платформы)
-chmod +x scripts/build.sh
-./scripts/build.sh
-
-# Windows (из cmd/PowerShell в корне репозитория)
-# scripts\build.bat
-
-# Или соберите для других платформ:
-# Linux 64-bit
-GOOS=linux GOARCH=amd64 go build -o network-scanner-linux-amd64
-
-# Windows 64-bit
-GOOS=windows GOARCH=amd64 go build -o network-scanner-windows-amd64.exe
-
-# macOS 64-bit (Intel)
-GOOS=darwin GOARCH=amd64 go build -o network-scanner-darwin-amd64
-
-# macOS ARM64 (Apple Silicon)
-GOOS=darwin GOARCH=arm64 go build -o network-scanner-darwin-arm64
-```
-
-Релизные скрипты (`scripts/build.sh`, `scripts/build-macos.sh`, `scripts/build.bat` и др.) складывают готовые бинарники в **`build/release/`** в корне репозитория (см. [BUILD_STRUCTURE.md](BUILD_STRUCTURE.md)).
-
-## Использование
-
-### Базовое использование
-
-```bash
-# Автоматическое определение сети
-./network-scanner
-
-# Указание сети вручную
-./network-scanner --network 192.168.1.0/24
-
-# Сканирование определенных портов
-./network-scanner --ports 80,443,8080
-
-# Сканирование диапазона портов
-./network-scanner --ports 1-1000
-
-# Настройка таймаута
-./network-scanner --timeout 5
-
-# Настройка количества потоков
-./network-scanner --threads 200
-```
-
-### Параметры командной строки
-
-- `--network` - Диапазон сети для сканирования (например: `192.168.1.0/24`)
-- `--timeout` - Таймаут сканирования в секундах
-- `--ports` - Диапазон портов для сканирования
-  - Можно указать список: `80,443,8080`
-  - Или диапазон: `1-1000`
-  - Или комбинацию: `80,443,8080-8090`
-- `--threads` - Количество потоков для сканирования
-- `--show-closed` - Показывать закрытые порты
-- `--udp` - Включить проверку популярных UDP-портов
-
-## Примеры вывода
-
-### Результаты сканирования
-
-Утилита выводит таблицу с информацией о каждом обнаруженном устройстве:
-- IP адрес
-- MAC адрес
-- Hostname
-- Открытые порты с сервисами
-- Протоколы
-- Тип устройства
-- Производитель
-
-### Аналитика
-
-После сканирования выводится детальная аналитика:
-- Статистика по протоколам в сети
-- Используемые порты и их назначение
-- Типы устройств
-- Общая статистика
-
-## Особенности
-
-### Определение MAC адресов
-
-Для получения MAC адресов утилита использует ARP запросы. На некоторых системах это может требовать прав администратора. Если MAC адреса не определяются, это нормально - остальная функциональность будет работать.
-
-### Определение типов устройств
-
-Тип устройства определяется на основе:
-- Открытых портов
-- Протоколов
-- MAC адреса (OUI)
-
-### Производительность
-
-Утилита использует многопоточное сканирование для ускорения процесса. Количество потоков можно настроить через параметр `--threads`.
-
-## Ограничения
-
-- По умолчанию сканируются TCP-порты; UDP-проверка включается отдельно через `--udp`
-- MAC адреса могут не определяться без прав администратора
-- Некоторые устройства могут не отвечать на ping/ARP запросы
-
-## Лицензия
-
-Этот проект создан для образовательных целей.
-
-## Документация
-
-### Актуальные документы
-
-- **[README.md](../README.md)** — основная документация проекта (корень репозитория)
-- **[PROJECT_PROMPT.md](PROJECT_PROMPT.md)** — единый промт/технический контекст проекта для продолжения разработки
-- **[USER_GUIDE.md](USER_GUIDE.md)** — подробное руководство пользователя с примерами
-- **[GUI.md](GUI.md)** — документация по GUI-версии приложения
-- **[ARCHITECTURE.md](ARCHITECTURE.md)** — описание архитектуры проекта
-- **[TECHNICAL.md](TECHNICAL.md)** — техническая документация для разработчиков
-- **[PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md)** — структура проекта
-- **[ROADMAP.md](ROADMAP.md)** — канонический roadmap
-- **[ROADMAP.md](ROADMAP.md)** — roadmap и план реализации v2.3
-- **[UNIFIED_OPTIMIZED_PLAN_2026-09-15.md](UNIFIED_OPTIMIZED_PLAN_2026-09-15.md)** — единый оптимизированный план работ
-- **[THREE_PLANS_ANALYSIS_2026-09-15.md](THREE_PLANS_ANALYSIS_2026-09-15.md)** — три плана анализа проекта
-- **[INSTALL.md](INSTALL.md)** — инструкции по установке для разных платформ
-- **[QUICKSTART-macOS.md](QUICKSTART-macOS.md)** — быстрый старт для macOS
-- **[BUILD_STRUCTURE.md](BUILD_STRUCTURE.md)** — структура каталогов релизной сборки (`build/release/`)
-- **[LOGGING.md](LOGGING.md)** — система логирования
-- **[deployment.md](deployment.md)** — развертывание
-- **[GRAPHML_COMPATIBILITY_CHECK.md](GRAPHML_COMPATIBILITY_CHECK.md)** — ручная проверка совместимости GraphML (yEd/Gephi)
-- **[swagger.yaml](swagger.yaml)** — спецификация REST API (статус: требует regenerate под v2.3)
-- **[CHANGELOG.md](../CHANGELOG.md)** — история изменений
-
-### Сборка и кросс-компиляция
-
-- [BUILD_REQUIREMENTS_WINDOWS.md](BUILD_REQUIREMENTS_WINDOWS.md), [BUILD_STRUCTURE.md](BUILD_STRUCTURE.md)
-- [CROSS_COMPILATION_WINDOWS.md](CROSS_COMPILATION_WINDOWS.md), [CROSS_COMPILATION_QUICKREF.md](CROSS_COMPILATION_QUICKREF.md)
-- [INSTALL_WINDOWS.md](INSTALL_WINDOWS.md), [INSTALL_LINUX_CROSS_COMPILER.md](INSTALL_LINUX_CROSS_COMPILER.md)
-- [SETUP_WINDOWS_CROSS_COMPILE.md](SETUP_WINDOWS_CROSS_COMPILE.md), [GIT_SETUP.md](GIT_SETUP.md)
-
-### Smoke и preflight проверки
-
-```bash
-# Linux/macOS
-./scripts/smoke-cli-tools.sh
-./scripts/smoke-gui-resolution.sh ./network-scanner-gui
+make smoke            # GUI resolution smoke
+make smoke-tools      # CLI tools smoke
+make smoke-dtrack     # D-track topology export smoke
+make smoke-all        # все smoke
+make docs-link-check-win   # проверка относительных ссылок в docs/
 ```
 
 ```powershell
 # Windows PowerShell
 .\scripts\smoke-cli-tools.ps1
-.\scripts\smoke-gui-resolution.ps1 -GuiExe .\network-scanner-gui.exe
-.\scripts\docs-link-check.ps1   # или make docs-link-check-win
+.\scripts\smoke-gui-resolution.ps1 -GuiExe .\release-build\test\network-scanner-gui.exe
+.\scripts\docs-link-check.ps1
+.\scripts\check-gui.ps1
 ```
 
-### Архив
+Скрипты smoke для GUI печатают матрицу ручной проверки разрешений (`1366x768` … `3440x1440`, оконный и полноэкранный режимы) и критерии приёмки.
+
+## Архив
 
 Завершённые и устаревшие документы — в [archive/](archive/):
 
-- `archive/2026-01-release-cycle/` — релизный цикл 1.0.x
+- `archive/2026-01-release-cycle/` — релизный цикл 1.0.x / stage2
 - `archive/2026-04-docs-sync/` — синхронизация документации 2026-04
 - `archive/2026-08-ui-tests/` — цикл UI-тестов 2026-08
 - `archive/2026-09-audit/` — аудит и closure-чеклисты v2.0–v2.2
+- `archive/2026-09-cycle/` — план цикла 2026-09
 - `archive/2026-09-15-docs-sync/` — планы и отчёты, заменённые циклом 2026-09-15
+- `archive/2026-09-21-gui-ux/` — заметки по GUI/UX
+- `archive/2026-09-22-docs-cleanup/` — устаревшая инструкция по эксплуатации v1.0.x
 
 ## Поддержка
 
 При возникновении проблем:
 
-1. Убедитесь, что у вас установлена актуальная версия Go
-2. Проверьте, что вы находитесь в локальной сети
-3. На некоторых системах может потребоваться запуск с правами администратора для получения MAC адресов
-4. См. [USER_GUIDE.md](USER_GUIDE.md) для подробной информации
+1. Убедитесь, что установлена Go **1.25** или выше.
+2. Проверьте, что вы находитесь в локальной сети.
+3. Для получения MAC-адресов на некоторых системах требуется запуск с правами администратора.
+4. Для проблем с окном GUI (fullscreen, DPI, геометрия) включите диагностику: `NS_GEOM_LOG=1` — см. [USER_GUIDE.md](USER_GUIDE.md#диагностика-проблем-с-окном).
+5. Подробная информация — [USER_GUIDE.md](USER_GUIDE.md).

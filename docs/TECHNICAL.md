@@ -26,7 +26,7 @@ Network Scanner построен на языке Go и использует ко
 
 ### Технологический стек
 
-- **Язык:** Go 1.24+
+- **Язык:** Go 1.25+
 - **Библиотеки:**
   - `github.com/google/gopacket` - работа с сетевыми пакетами (ARP)
   - `github.com/jedib0t/go-pretty/v6` - форматирование таблиц (CLI)
@@ -38,39 +38,63 @@ Network Scanner построен на языке Go и использует ко
 
 ## Структура проекта
 
+Полное дерево каталогов и назначение пакетов — [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md).
+
+Краткая структура:
+
 ```
-Сканер локальной сети/
+network-scanner/
 ├── cmd/
-│   ├── network-scanner/
-│   │   └── main.go          # Точка входа CLI приложения
-│   └── gui/
-│       └── main.go          # Точка входа GUI приложения
+│   ├── network-scanner/    # CLI точка входа (cobra: scan, inventory, remote-exec, device-control, gui, version, plugins)
+│   ├── gui/                # GUI точка входа (build-tag gui)
+│   └── md2pdf/             # Конвертация markdown в PDF
 ├── internal/
-│   ├── scanner/
-│   │   └── scanner.go       # Основная логика сканирования
-│   ├── network/
-│   │   └── network.go       # Работа с сетью (определение сети, парсинг)
-│   ├── display/
-│   │   └── display.go       # Отображение результатов и аналитика (CLI)
-│   └── gui/
-│       ├── app.go                     # Composition root GUI и wiring вкладок
-│       ├── scan_controller.go         # UI-state сканирования
-│       ├── topology_controller.go     # UI-state топологии
-│       ├── topology_interactive_map.go # Интерактивная карта (узлы/связи, selection, filters)
-│       ├── operations.go              # Runtime операций (Run/Cancel/Retry)
-│       ├── results_view.go            # Devices/Security подрежимы, filters, drawer
-│       ├── results_model.go           # Базовый пайплайн фильтрации/сортировки
-│       ├── results_analytics_view.go  # Явная аналитика в пайплайне рендера
-│       ├── results_charts.go          # Pie charts + cache
-│       ├── security_view.go           # Security Dashboard + HTML export
-│       └── formatter.go               # Доп. форматирование GUI представлений
-├── docs/                    # Документация
-├── scripts/                 # Скрипты сборки
-├── build/                   # Локальные артефакты (в .gitignore; не коммитится)
-│   └── release/             # Выход релизных скриптов: YYYY-MM-DD-N[/windows|linux|…]/
-├── internal/legacy/         # [ARCHIVED] Устаревшие файлы: launch-gui.sh, build-release-windows-only.ps1
-├── go.mod                   # Зависимости проекта
-└── README.md               # Основная документация
+│   ├── scanner/            # Ядро сканирования
+│   ├── network/            # Сетевые операции (CIDR, prober, port_scanner)
+│   ├── display/            # Вывод результатов (CLI)
+│   ├── presenter/          # Презентеры (CLI, JSON, XML)
+│   ├── gui/                # GUI компоненты (Fyne, ~140 файлов, controller/ (10), errors/ (3), inventory/, theme/)
+│   ├── platform/           # Платформенные обёртки (window/monitor/DPI/fullscreen, Win32)
+│   ├── topology/           # Построение топологии сети
+│   ├── snmpcollector/      # SNMP сбор данных
+│   ├── security/           # Анализ безопасности
+│   ├── cve/                # Поиск уязвимостей (CVE-базы)
+│   ├── audit/              # Аудит открытых портов
+│   ├── risksignature/      # Risk Signatures
+│   ├── devicecontrol/      # Device Control (HTTP API)
+│   ├── remoteexec/         # Remote Exec (SSH/WMI/WinRM, TLS strict)
+│   ├── inventory/          # Инвентаризация (SQLite)
+│   ├── comparator/         # Сравнение снапшотов
+│   ├── alerting/           # Система уведомлений
+│   ├── api/                # REST API (Bearer-token auth, /metrics endpoint)
+│   ├── metrics/            # Реестр метрик (Counter/Gauge/Histogram, Prometheus)
+│   ├── report/             # Экспорт отчетов (PDF/HTML)
+│   ├── banner/             # Banner grabbing
+│   ├── osdetect/           # Определение ОС
+│   ├── ports/              # Базы портов и сервисов
+│   ├── cache/              # Кэширование (DNS, MAC)
+│   ├── batch/              # Батч-обработка (SNMP)
+│   ├── profiler/           # CPU/Memory profiling
+│   ├── wol/                # Wake-on-LAN
+│   ├── nettools/           # Сетевые инструменты (ping, traceroute, dns, whois, wifi)
+│   ├── diff/               # Сравнение сканирований
+│   ├── redact/             # Маскирование чувствительных данных
+│   ├── errors/             # Единая система ошибок
+│   ├── logger/             # Логирование
+│   ├── eventbus/           # Шина событий (E6: scan/probe/host/port/theme/settings)
+│   ├── features/           # Feature flags (D1–D3)
+│   ├── apperror/           # Типизированные ошибки приложения
+│   ├── commands/           # Командный слой (Command/Request/Response)
+│   ├── configvalidation/   # Схемы и валидаторы конфигурации
+│   ├── plugin/             # Plugin-система (Loader, Manifest, CLI `plugins list`)
+│   ├── benchmark/          # Бенчмарки и perf-regression gate
+│   ├── telemetry/          # Телеметрия (метрики, opt-in)
+│   └── mock/               # Mock-сервисы для тестирования
+├── release-build/          # Релизные артефакты (test/ и release/)
+├── scripts/                # Скрипты сборки и тестов
+├── docs/                   # Документация
+├── config/                 # Конфигурационные файлы
+└── .github/workflows/      # CI/CD
 ```
 
 ---
@@ -88,53 +112,26 @@ Network Scanner построен на языке Go и использует ко
 **Ключевые функции:**
 - `main()` - главная функция CLI приложения
 
-**Параметры командной строки:**
-```go
-- network: string          // Диапазон сети (CIDR)
-- timeout: int             // Таймаут TCP/UDP в секундах
-- ports: string            // Диапазон портов
-- threads: int             // Количество потоков
-- show-closed: bool        // Показывать закрытые порты
-- udp: bool                // Включить UDP-сканирование
-- topology: bool           // Построение топологии
-- output-format: string    // graphml|png|svg|json
-- output-file: string      // Путь к файлу экспорта
-- snmp-community: string   // Список community через запятую
-- snmp-timeout: int        // Таймаут SNMP в секундах
-- ping: string             // Ping выбранного хоста/IP и выход
-- traceroute: string       // Traceroute/tracert выбранного хоста/IP и выход
-- dns: string              // DNS lookup выбранного имени/IP и выход
-- whois: string            // Whois lookup выбранного имени/IP и выход
-- wifi: bool               // Показать Wi-Fi информацию текущей ОС и выход
-- dns-server: string       // Кастомный resolver для --dns
-- ping-count: int          // Количество ping-пакетов
-- tool-timeout: int        // Таймаут tool-режимов в секундах
-- traceroute-max-hops: int // Максимальное число hops для traceroute
-- raw: bool                // Печатать raw output инструментов
-- grab-banners: bool       // Собирать баннеры/версии сервисов
-- show-raw-banners: bool   // Печатать сырой banner в CLI выводе
-- wol-mac: string          // Отправить Wake-on-LAN magic packet и выход
-- wol-broadcast: string    // Broadcast для --wol-mac
-- wol-iface: string        // Интерфейс для автоподбора broadcast в WOL
-- os-detect-active: bool   // Включить расширенные (active) эвристики определения ОС
-- audit-open-ports: bool   // Базовый аудит открытых портов после сканирования
-- audit-min-severity: string // Минимальная критичность для аудита: all|low|medium|high|critical
-- risk-signatures: bool    // Локальные сигнатуры домашних рисков
-- device-action: string    // Управление устройством: status|reboot
-- device-target: string    // URL API устройства для device-control
-- device-vendor: string    // Профиль API: generic-http|tp-link-http
-- device-user: string      // Username для device-control
-- device-pass: string      // Password для device-control
-- device-confirm: string   // Подтверждение reboot: I_UNDERSTAND
-- device-timeout: int      // Таймаут device-control в секундах
-- audit-log: string        // Путь JSONL audit log для device-control
-- cve: bool                // Базовое CVE сопоставление
-- cve-min-cvss: float64    // Минимальный CVSS фильтр
-- cve-max-age-days: int    // Максимальный возраст CVE в днях
-- security-report-file: string   // HTML security report
-- security-report-redact: bool   // Маскирование чувствительных данных в report
-- remote-exec-*: ...       // Набор флагов remote execution (SSH/WMI/WinRM)
-```
+**Параметры командной строки (cobra):**
+
+Полный справочник флагов — [CLI_REFERENCE.md](CLI_REFERENCE.md).
+
+Основные флаги `scan`:
+- `--network, -n` — CIDR сеть
+- `--ports, -p` — диапазон портов (по умолчанию `1-1000`)
+- `--timeout, -t` — таймаут в секундах
+- `--threads` — количество потоков
+- `--udp` — UDP-сканирование
+- `--grab-banners` — собирать баннеры
+- `--topology` — построить топологию
+- `--snmp` — SNMP-опрос
+- `--security` — анализ безопасности
+- `--export-html` — экспорт в HTML
+- `--export-xml` — экспорт в XML
+- `--json` — JSON в stdout
+- `--hosts-file` — файл с целями
+
+Остальные команды: `inventory list/diff/save`, `remote-exec`, `device-control`, `gui`, `plugins list`, `version`.
 
 ### 2. cmd/gui/main.go - Точка входа GUI
 
@@ -198,11 +195,13 @@ type App struct {
 - `scheduleResultsRender(...)` для сглаживания burst-обновлений фильтров/поиска
 
 **Responsive layout policy (оконный/fullscreen):**
-- Профиль интерфейса вычисляется по ширине canvas:
-  - `compact` (`<= 1366px`)
-  - `normal` (`1367..2199px`)
-  - `wide` (`>= 2200px`)
+- Профиль интерфейса вычисляется по ширине canvas (логические пиксели):
+  - `compact` (`width < 1366` или aspect ≤ 1.0 и вертикальный монитор)
+  - `normal` (`1366 ≤ width < 2200`, aspect 1.0–1.7)
+  - `wide` (`2200 ≤ width < 3000`, aspect 1.7–2.0)
+  - `ultrawide` (`width ≥ 3000` или aspect > 2.0) — три колонки + коридор 2400 px
 - Профиль применяется через единый runtime-хук `applyResponsiveLayout(...)`.
+- В fullscreen (`SetFullScreen`) профиль сохраняется, тулбар виден всегда, меню обновляется без `SetMainMenu` (гонка с GLFW monitor→window).
 - Вкладки `Сканирование`, `Топология`, `Инструменты` комбинируют **вертикальные split** (`VSplit`) между крупными блоками и **scroll** для длинных форм, чтобы контролы не «терялись» на малой высоте окна. Доли split настраиваются перетаскиванием; они сохраняются в `Preferences` (`scan.ui.scan_tab_split_offset`, `scan.ui.topology_main_split_offset`, `scan.ui.tools_tab_split_offset`). Дополнительно для подрежима `Devices` сохраняется split между блоком результатов и `Host Details`: `scan.ui.host_details_split_offset_v` (профиль `compact`, `VSplit`) и `scan.ui.host_details_split_offset_h` (`normal`/`wide`, `HSplit`). Сброс к умолчанию для текущего профиля: меню окна **«Вид» → «Сбросить расположение панелей (Ctrl+Shift+L)»** или глобальное сочетание **Ctrl+Shift+L** на канве окна (`resetUIPanelLayoutWithFeedback` → `resetUIPanelLayout`, `applyDefaultSplitOffsetsForProfile`, `renderScanResultsView`).
 - Минимальные высоты scroll-панелей дополнительно масштабируются от логического размера окна, гипотенузы `W×H` и `Canvas().Scale()` (`layoutAdaptiveMultiplier`, `adaptivePanelMinHeight` в `results_view.go`). Запись offset split в `Preferences` унифицирована через `maybePersistFloatPref` в `split_persist.go`.
 - В `compact` режиме:
@@ -516,10 +515,15 @@ randomized MAC), будет классифицировано как **New + Miss
 
 ```go
 require (
-    github.com/google/gopacket v1.1.19       // Сетевые пакеты (ARP)
-    github.com/gosnmp/gosnmp v1.x            // SNMP
-    github.com/jedib0t/go-pretty/v6 v6.5.4   // Таблицы
-    fyne.io/fyne/v2 v2.x                     // GUI
+    fyne.io/fyne/v2 v2.7.1                 # GUI фреймворк
+    github.com/google/gopacket v1.1.19       # Сетевые пакеты (ARP)
+    github.com/gosnmp/gosnmp v1.43.2         # SNMP v2c
+    github.com/jedib0t/go-pretty/v6 v6.5.4   # Таблицы
+    github.com/spf13/cobra v1.10.2           # CLI (cobra)
+    github.com/spf13/pflag v1.0.10           # Поддержка флагов
+    modernc.org/sqlite v1.50.0               # SQLite (inventory)
+    github.com/gorilla/mux v1.8.1            # REST API router
+    github.com/jung-kurt/gofpdf/v2 v2.17.3   # PDF экспорт
 )
 ```
 
@@ -527,10 +531,11 @@ require (
 
 ```go
 require (
-    github.com/mattn/go-runewidth v0.0.15    // Ширина символов
-    github.com/rivo/uniseg v0.4.4            // Unicode сегментация
-    golang.org/x/net v0.19.0                 // Сетевые утилиты
-    golang.org/x/sys v0.15.0                 // Системные вызовы
+    github.com/mattn/go-runewidth v0.0.15    # Ширина символов
+    github.com/rivo/uniseg v0.4.4            # Unicode сегментация
+    golang.org/x/net v0.19.0                 # Сетевые утилиты
+    golang.org/x/sys v0.15.0                 # Системные вызовы
+    fyne.io/systray v1.11.1-0.20250603       # System tray
 )
 ```
 
@@ -805,13 +810,14 @@ require (
 ## Дополнительные ресурсы
 
 - [Руководство пользователя](USER_GUIDE.md) - Подробное руководство пользователя
+- [Справочник CLI](CLI_REFERENCE.md) - Полный справочник CLI-команд и флагов
 - [Архитектура проекта](ARCHITECTURE.md) - Описание архитектуры проекта (v2.4)
 - [GUI документация](GUI.md) - Документация по GUI версии
 - [Инструкция по установке](INSTALL.md) - Инструкции по установке
 - [Roadmap и план реализации](ROADMAP.md) - Roadmap и план реализации v2.4
 - [UX_AUDIT.md](UX_AUDIT.md) - Реестр статуса UX-аудита GUI
 - [README.md](../README.md) - Основная документация проекта
-- [BUILD_STRUCTURE.md](BUILD_STRUCTURE.md) - Структура каталогов релизной сборки (`build/release/`)
+- [BUILD_STRUCTURE.md](BUILD_STRUCTURE.md) - Структура каталогов релизной сборки (`release-build/`)
 - [RELEASE_OPERATIONS_CHEATSHEET.md](archive/2026-09-15-docs-sync/RELEASE_OPERATIONS_CHEATSHEET.md) - Команды closure и локальные релизные артефакты
 
 ---
@@ -921,6 +927,6 @@ Preflight выполняет early-fail диагностику блокеров:
 
 ---
 
-**Версия документа:** 2.4.0  
-**Последнее обновление:** 2026-10-20
+**Версия документа:** 2.4.2  
+**Последнее обновление:** 2026-11-19
 

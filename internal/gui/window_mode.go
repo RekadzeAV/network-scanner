@@ -65,16 +65,15 @@ type windowModeCtrl struct {
 	app       *App
 	window    fyne.Window // для RunNative / watcher
 	state     windowModeState
-	mu        sync.Mutex                // защищает state.mode при конкурентном доступе из watcher
-	watchStop chan struct{}             // канал для остановки goroutine watcher
-	hwnd      uintptr                   // кэшированный HWND (заполняется после Show)
-	borderSt  *platform.BorderlessState // снимок для выхода из fullscreen
+	mu        sync.Mutex    // защищает state.mode при конкурентном доступе из watcher
+	watchStop chan struct{} // канал для остановки goroutine watcher
+	hwnd      uintptr       // кэшированный HWND (для watcher-синхронизации)
 }
 
 // windowModeState хранит текущее режим и виджеты переключения.
 type windowModeState struct {
 	mode        windowMode
-	normalSize  fyne.Size // размер окна до входа в fullscreen
+	normalSize  fyne.Size // размер канвы до входа в fullscreen (для восстановления)
 	toggleBtn   *widget.Button
 	menuItemFS  *fyne.MenuItem
 	menuItemWin *fyne.MenuItem
@@ -182,7 +181,18 @@ func (c *windowModeCtrl) cacheHWND() {
 	})
 }
 
-// enterFullscreen переходит в полноэкранный режим (borderless).
+// enterFullscreen переходит в полноэкранный режим.
+//
+// Используется нативный fyne.Window.SetFullScreen (glfwSetWindowMonitor),
+// а НЕ borderless-трюк через SetWindowPos. Причина: при прямом изменении
+// геометрии окна в обход GLFW драйвер не получает событие resized, его
+// viewport и canvas.size остаются рассогласованы с фактическим окном, а
+// DPI-масштаб (detectScale) пересчитывается только на событии moved. Итог —
+// координаты мыши проецируются по устаревшей геометрии: клики «не попадают»
+// по видимому положению виджетов, причём направление смещения зависело от
+// кэшированного масштаба (отсюда «курсор ниже кнопки» в одном случае и
+// «выше» — в другом). Нативный fullscreen синхронизирует viewport, размер
+// канвы и координаты мыши средствами GLFW — рассинхрон исчезает.
 func (c *windowModeCtrl) enterFullscreen() {
 	if c.app == nil || c.app.myWindow == nil {
 		return
@@ -192,21 +202,19 @@ func (c *windowModeCtrl) enterFullscreen() {
 		c.mu.Unlock()
 		return
 	}
-	// Сохраняем текущий размер окна для восстановления (с ограничением max).
+	// Сохраняем размер канвы для восстановления при выходе (логические px).
 	c.state.normalSize = clampToMaxSize(c.app.myWindow.Canvas().Size())
 	c.state.mode = windowModeFullscreen
 	c.mu.Unlock()
 
-	if c.hwnd != 0 {
-		if st, ok := platform.MakeBorderlessFullscreen(c.hwnd); ok {
-			c.borderSt = st
-		}
-	}
+	geomLog.logNow("enterFullscreen BEFORE SetFullScreen(true)")
+	c.app.myWindow.SetFullScreen(true)
+	geomLog.logNow("enterFullscreen AFTER SetFullScreen(true)")
 	c.save()
-	// После borderless-перехода размер канвы изменился — пересобираем layout
-	// и принудительно перерисовываем menu bar.
-	c.refreshUI()
+	// GLFW пересоздаёт surface при смене monitor — пересобираем menu bar
+	// overlay и layout под новый размер канвы.
 	c.refreshMenuBar()
+	c.refreshUI()
 }
 
 // exitFullscreen выходит из полноэкранного режима.
@@ -222,18 +230,25 @@ func (c *windowModeCtrl) exitFullscreen() {
 	c.state.mode = windowModeNormal
 	c.mu.Unlock()
 
-	if c.hwnd != 0 && c.borderSt != nil {
-		platform.RestoreBorderless(c.hwnd, c.borderSt)
-		c.borderSt = nil
-	}
-	// Восстанавливаем размер, если он был сохранён, с ограничением max.
+	geomLog.logNow("exitFullscreen BEFORE SetFullScreen(false)")
+	c.app.myWindow.SetFullScreen(false)
+	geomLog.logNow("exitFullscreen AFTER SetFullScreen(false)")
+	// Восстанавливаем размер и центрируем. Делаем это на следующем тике UI,
+	// чтобы GLFW завершил переход monitor→window и не перезаписал размер.
 	if c.state.normalSize.Width > 0 && c.state.normalSize.Height > 0 {
-		c.app.myWindow.Resize(clampToMaxSize(c.state.normalSize))
-		c.app.myWindow.CenterOnScreen()
+		size := clampToMaxSize(c.state.normalSize)
+		time.AfterFunc(120*time.Millisecond, func() {
+			fyne.Do(func() {
+				if c.app.myWindow != nil {
+					c.app.myWindow.Resize(size)
+					c.app.myWindow.CenterOnScreen()
+				}
+			})
+		})
 	}
 	c.save()
-	c.refreshUI()
 	c.refreshMenuBar()
+	c.refreshUI()
 }
 
 // save сохраняет текущий режим в Preferences.
@@ -314,6 +329,12 @@ func (c *windowModeCtrl) refreshWidgets() {
 	if c.app == nil {
 		return
 	}
+	// Страховка: тулбар должен быть виден всегда. Ранее StopScan скрывал
+	// его целиком, и вместе с ним исчезала кнопка «Полный экран» —
+	// пользователь оставался в fullscreen без видимого выхода.
+	if c.app.mainToolbar != nil {
+		c.app.mainToolbar.Show()
+	}
 	c.mu.Lock()
 	mode := c.state.mode
 	c.mu.Unlock()
@@ -353,7 +374,7 @@ func (c *windowModeCtrl) refreshLayout() {
 	}
 	a.lastCanvasSize = size
 	a.lastCanvasScale = scale
-	profile := a.detectLayoutProfile(size.Width)
+	profile := a.detectLayoutProfile(size.Width, size.Height)
 	a.applyResponsiveLayout(profile)
 }
 
@@ -365,12 +386,21 @@ func (c *windowModeCtrl) refreshUI() {
 }
 
 // refreshMenuBar принудительно перерисовывает menu bar.
-// Вызывается из enterFullscreen/exitFullscreen. В borderless-режиме canvas не
-// пересоздаётся, поэтому SetMainMenu не требуется; оставляем пересборку как
-// страховку на случай, если Fyne всё же сбросит overlay.
+// Вызывается из enterFullscreen/exitFullscreen. В fullscreen режиме Fyne
+// рисует menu bar как overlay поверх OpenGL — вызов SetMainMenu там вызывает
+// glfwSetWindowMonitor(NULL), что СБРАСЫВАЕТ fullscreen. Поэтому в fullscreen
+// мы просто не трогаем меню (оно уже отрисовано как overlay).
 func (c *windowModeCtrl) refreshMenuBar() {
 	a := c.app
 	if a == nil || a.myWindow == nil {
+		return
+	}
+	c.mu.Lock()
+	mode := c.state.mode
+	c.mu.Unlock()
+	// В fullscreen режиме SetMainMenu вызывает glfwSetWindowMonitor(NULL),
+	// что автоматически выходит из fullscreen — см. Fyne internal/driver/glfw.
+	if mode == windowModeFullscreen {
 		return
 	}
 	if menu := a.myWindow.MainMenu(); menu != nil {

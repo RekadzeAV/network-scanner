@@ -30,6 +30,9 @@ import (
 	"fyne.io/fyne/v2/widget"
 )
 
+// geomLog — диагностический логгер геометрии (включается NS_GEOM_LOG).
+var geomLog *geomLogger
+
 type topologyBuildMetrics struct {
 	snmpDuration  time.Duration
 	buildDuration time.Duration
@@ -589,29 +592,18 @@ func (a *App) Run() {
 		if a.winMode != nil {
 			a.winMode.stopWatcher()
 		}
+		geomLog.stop() // no-op, если диагностика не включена
 		if a.previewPath != "" {
 			_ = os.Remove(a.previewPath)
 		}
 	})
 
-	// Адаптивный размер: до Show() canvas.Size() возвращает (0,0) и scale
-	// не вычислен — окно получается 1024x600. После Show() Fyne/DPI-awareness
-	// уже знает реальный размер монитора и масштаб → задаём окно 85% экрана.
-	// Используем MonitorWorkRectForWindow для получения физических пикселей
-	// рабочей области монитора, конвертируем в logical через canvas.Scale().
+	// Стартовый размер: фиксируем 1366×768 (стандарт для 14-15" ноутбуков).
+	// Не пытаемся угадать размер монитора — пользователь сам растянёт окно.
 	// Вызываем Show() вручную, а не ShowAndRun(), чтобы подогнать размер.
 	a.myWindow.Show()
-	go func() {
-		// Даем GLFW/DWM время на инициализацию viewport и scale.
-		time.Sleep(100 * time.Millisecond)
-		fyne.Do(func() {
-			if a.myWindow == nil || a.myWindow.Canvas() == nil {
-				return
-			}
-			size := a.myWindow.Canvas().Size()
-			if size.Width <= 0 || size.Height <= 0 {
-				return
-			}
+	a.myWindow.Resize(fyne.NewSize(1366, 768))
+	a.myWindow.CenterOnScreen()
 
 			// Пытаемся получить рабочую область монитора в физических пикселях
 			if native, ok := a.myWindow.(driver.NativeWindow); ok {
@@ -641,11 +633,15 @@ func (a *App) Run() {
 					}
 				})
 			}
+	// Диагностика геометрии (включается NS_GEOM_LOG). no-op без переменной.
+	geomLog = newGeomLogger()
+	geomLog.attach(a.myWindow)
 
-			// Применяем полноэкранный режим (borderless), если нужно.
-			a.applyPendingFullscreen()
-		})
-	}()
+	// Применяем полноэкранный режим (borderless), если нужно.
+	a.applyPendingFullscreen()
+
+	// Диагностика: автоцикл fullscreen (включается NS_GEOM_CYCLE=<мс>).
+	a.startGeomCycle()
 
 	a.myWindow.ShowAndRun()
 }
