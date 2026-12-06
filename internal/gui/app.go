@@ -475,6 +475,7 @@ func (a *App) initControllers() {
 		RecommendedBtn:       a.recommendedProfileBtn,
 		ScanButton:           a.scanButton,
 		StopButton:           a.stopButton,
+		CancelScanBtn:        a.cancelScanBtn,
 		StageLabel:           a.stageLabel,
 		ProgressBar:          a.progressBar,
 		ResultsStateLabel:    a.resultsStateLabel,

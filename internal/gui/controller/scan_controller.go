@@ -53,6 +53,7 @@ type ScanUI struct {
 	// Дополнительные виджеты для полного контроля
 	ScanButton         *widget.Button
 	StopButton         *widget.Button
+	CancelScanBtn      *widget.Button
 	StageLabel         *widget.Label
 	ProgressBar        *widget.ProgressBar
 	ResultsStateLabel  *widget.Label
@@ -398,6 +399,9 @@ func (c *ScanController) StartScan(results []scanner.Result) {
 		c.ui.ProgressBar.Hide()
 		c.ui.ScanButton.Enable()
 		c.ui.StopButton.Disable()
+		if c.ui.CancelScanBtn != nil {
+			c.ui.CancelScanBtn.Disable()
+		}
 		c.runner = nil
 		c.actions.RenderScanResultsView()
 		c.ui.StatusLabel.Refresh()
@@ -405,6 +409,27 @@ func (c *ScanController) StartScan(results []scanner.Result) {
 		c.ui.ProgressBar.Refresh()
 		c.ui.ResultsStateLabel.Refresh()
 		return
+	}
+	// GUI запускает daemon.Runner напрямую и НЕ публикует событие scan.started,
+	// поэтому подписки event_bus (блокировка Старт / включение Стоп / показ
+	// прогресса) не срабатывают. Выставляем состояние явно, иначе кнопка
+	// «Запустить» остаётся активной, а «Стоп» — заблокированной.
+	if c.ui.ScanButton != nil {
+		c.ui.ScanButton.Disable()
+	}
+	if c.ui.StopButton != nil {
+		c.ui.StopButton.Enable()
+	}
+	if c.ui.CancelScanBtn != nil {
+		c.ui.CancelScanBtn.Enable()
+	}
+	if c.ui.StageLabel != nil {
+		c.ui.StageLabel.Show()
+		c.ui.StageLabel.SetText("Запуск сканирования…")
+	}
+	if c.ui.ProgressBar != nil {
+		c.ui.ProgressBar.Show()
+		c.ui.ProgressBar.SetValue(0)
 	}
 	c.actions.ObserveScanRunner(runner, scanStartTime, scanUITimeout)
 }
@@ -428,6 +453,9 @@ func (c *ScanController) StopScan() {
 	c.ui.ProgressBar.Hide()
 	c.ui.ScanButton.Enable()
 	c.ui.StopButton.Disable()
+	if c.ui.CancelScanBtn != nil {
+		c.ui.CancelScanBtn.Disable()
+	}
 	if c.ui.CopyDiagnosticsBtn != nil {
 		c.ui.CopyDiagnosticsBtn.Disable()
 	}
