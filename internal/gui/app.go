@@ -612,7 +612,7 @@ func (a *App) Run() {
 			// Пытаемся получить рабочую область монитора в физических пикселях
 			if native, ok := a.myWindow.(driver.NativeWindow); ok {
 				native.RunNative(func(c any) {
-					ctx := c.(driver.WindowsWindowContext)
+					ctx, _ := c.(driver.WindowsWindowContext)
 					if ctx.HWND != 0 {
 						hwnd := uintptr(ctx.HWND)
 						rect, ok := platform.MonitorWorkRectForWindow(hwnd)

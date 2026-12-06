@@ -62,7 +62,7 @@ func (h *Handler) loggingMiddleware(next http.Handler) http.Handler {
 		next.ServeHTTP(wrap, r)
 
 		duration := time.Since(start)
-		log.Printf("[%s] %s %s %d %v",
+		log.Printf("[%s] %s %s %d %v", //nolint:gosec // G706: структурный access-log; значения не используются как команды/инъекции
 			r.Method,
 			r.URL.Path,
 			r.RemoteAddr,

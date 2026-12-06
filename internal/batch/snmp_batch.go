@@ -245,8 +245,8 @@ func (p *SNMPBatchProcessor) ProcessSNMPBatch(ctx context.Context, requests []SN
 			responses[i] = sr
 		} else {
 			responses[i] = SNMPResponse{
-				Host:  requests[i].Host,
-				OID:   requests[i].OID,
+				Host:  requests[i].Host, //nolint:gosec // G602: len(results)==len(requests) по построению (errgroup)
+				OID:   requests[i].OID,  //nolint:gosec // G602: индекс в пределах requests
 				Error: r.Error,
 			}
 		}

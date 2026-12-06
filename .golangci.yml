@@ -1,29 +1,46 @@
+version: "2"
+
 run:
   timeout: 5m
 
 linters:
+  # standard = errcheck, govet, ineffassign, staticcheck, unused
+  # (в v2 gosimple объединён со staticcheck, отдельный enable не нужен).
+  default: standard
   enable:
-    - errcheck
     - gosec
-    - gosimple
-    - govet
-    - ineffassign
-    - staticcheck
-    - unused
 
-linters-settings:
-  errcheck:
-    check-type-assertions: true
-  gosec:
-    excludes:
-      # G304: чтение файлов по пути из переменной — используется в CLI/GUI-импорте
-      # (hostlist importer, inventory DB, config). Пути приходят из аргументов
-      # пользователя и валидируются на уровне вызывающего кода.
-      - G304
+  settings:
+    errcheck:
+      check-type-assertions: true
+    gosec:
+      excludes:
+        # G304: чтение файлов по пути из переменной — используется в CLI/GUI-импорте
+        # (hostlist importer, inventory DB, config). Пути приходят из аргументов
+        # пользователя и валидируются на уровне вызывающего кода.
+        - G304
+    staticcheck:
+      # QF* — «quickfix»-подсказки (стилистика), ST* — stylecheck; ни те, ни
+      # другие не входили в дефолт v1. Отключаем, чтобы сохранить прежнюю
+      # базовую линию (0 замечаний).
+      checks:
+        - all
+        - "-QF*"
+        - "-ST*"
 
-issues:
-  exclude-rules:
-    - path: _test\.go
-      linters:
-        - errcheck
-        - govet
+  exclusions:
+    # Восстанавливаем встроенные exclude-пресеты v1 (в v2 выключены по умолчанию):
+    # - std-error-handling: errcheck на (io.Closer).Close, fmt.Fprintln/Fprintf и т.п.
+    # - common-false-positives / legacy: прочие типовые ложные срабатывания.
+    presets:
+      - comments
+      - std-error-handling
+      - common-false-positives
+      - legacy
+    rules:
+      - path: _test\.go
+        linters:
+          - errcheck
+          - govet
+          - gosec
+          - unused

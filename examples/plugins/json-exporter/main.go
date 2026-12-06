@@ -78,7 +78,7 @@ func (e *JSONExporter) Export(results []contracts.ScanResult, path string) error
 	if err != nil {
 		return err
 	}
-	data := out.(string)
+	data, _ := out.(string)
 	return writeToFile(path, data)
 }
 

@@ -143,18 +143,3 @@ func (a *App) showPluginDirDialog(dir string) {
 	}
 	dialog.ShowInformation("Каталог плагинов", info, a.myWindow)
 }
-
-// showPluginErrorsDialog открывает диалог с ошибками загрузки плагинов.
-func (a *App) showPluginErrorsDialog() {
-	errs := a.pluginLoader.LoadErrors()
-	if len(errs) == 0 {
-		dialog.ShowInformation("Ошибки загрузки", "Ошибок загрузки плагинов нет.", a.myWindow)
-		return
-	}
-
-	var msg string
-	for i, le := range errs {
-		msg += fmt.Sprintf("%d. %s\n", i+1, le.Error())
-	}
-	dialog.ShowInformation("Ошибки загрузки плагинов", msg, a.myWindow)
-}

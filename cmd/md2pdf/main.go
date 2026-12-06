@@ -55,7 +55,7 @@ func main() {
 func readMarkdownFile(filename string) ([]string, error) {
 	// Открываем файл и читаем его в UTF-8 кодировке
 	// Go по умолчанию работает с UTF-8, поэтому просто читаем файл
-	file, err := os.Open(filename)
+	file, err := os.Open(filename) //nolint:gosec // G703: CLI-утилита конвертации markdown; путь задаётся пользователем осознанно
 	if err != nil {
 		return nil, err
 	}

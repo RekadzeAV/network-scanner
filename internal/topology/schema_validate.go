@@ -289,8 +289,8 @@ type EquivalenceCheck struct {
 func sortStrings(s []string) {
 	for i := 0; i < len(s); i++ {
 		for j := i + 1; j < len(s); j++ {
-			if s[i] > s[j] {
-				s[i], s[j] = s[j], s[i]
+			if s[i] > s[j] { //nolint:gosec // G602: i,j в пределах s (i<len, j=i+1<len)
+				s[i], s[j] = s[j], s[i] //nolint:gosec // G602: i,j в пределах s (i<len, j=i+1<len)
 			}
 		}
 	}

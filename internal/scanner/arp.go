@@ -289,7 +289,8 @@ func (ns *NetworkScanner) getMACViaARPRequest(ip net.IP) (string, error) {
 		select {
 		case addrs = <-addrsChan:
 			// Успешно получили адреса
-		case <-addrErrChan:
+		case err := <-addrErrChan:
+			_ = err
 			continue
 		case <-time.After(ifaceAddrTimeout):
 			// Таймаут для получения адресов интерфейса, пропускаем этот интерфейс

@@ -322,7 +322,6 @@ func (c *ScanController) StartScan(results []scanner.Result) {
 			c.ui.ThreadsEntry.SetText("50")
 		}
 		if threads > maxScanThreadsGUI {
-			threads = maxScanThreadsGUI
 			c.ui.ThreadsEntry.SetText(strconv.Itoa(maxScanThreadsGUI))
 			if c.ui.StatusLabel != nil {
 				c.ui.StatusLabel.SetText(fmt.Sprintf("Параметр threads скорректирован до %d", maxScanThreadsGUI))

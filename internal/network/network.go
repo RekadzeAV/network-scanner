@@ -90,7 +90,8 @@ func detectLocalNetworkIPv4() (string, error) {
 		var addrs []net.Addr
 		select {
 		case addrs = <-addrsChan:
-		case <-addrErrChan:
+		case err := <-addrErrChan:
+			_ = err
 			continue
 		case <-time.After(2 * time.Second):
 			continue
@@ -164,7 +165,8 @@ func detectLocalNetworkIPv6() (string, error) {
 		var addrs []net.Addr
 		select {
 		case addrs = <-addrsChan:
-		case <-addrErrChan:
+		case err := <-addrErrChan:
+			_ = err
 			continue
 		case <-time.After(2 * time.Second):
 			continue
@@ -238,7 +240,8 @@ func DetectLocalNetworkDual() (ipv4 []string, ipv6 []string, err error) {
 		var addrs []net.Addr
 		select {
 		case addrs = <-addrsChan:
-		case <-addrErrChan:
+		case err := <-addrErrChan:
+			_ = err
 			continue
 		case <-time.After(2 * time.Second):
 			continue

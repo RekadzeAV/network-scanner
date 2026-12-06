@@ -89,15 +89,17 @@ jobs:
     - name: Set up Go
       uses: actions/setup-go@v5
       with:
-        go-version: '1.25'
+        go-version: '1.26'
 
     - name: Install libpcap headers (cgo gopacket/pcap)
       run: sudo apt-get update && sudo apt-get install -y libpcap-dev
 
     - name: Run golangci-lint
-      uses: golangci/golangci-lint-action@v6
+      uses: golangci/golangci-lint-action@v7
       with:
-        version: v1.64.8
+        # v2: конфиг .golangci.yml uses schema version "2".
+        # Собран с Go 1.26 — совпадает с go-version выше (устраняет skew тулчейна).
+        version: v2.15.0
         args: --timeout=5m
 
   security:

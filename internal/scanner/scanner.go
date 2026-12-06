@@ -947,7 +947,8 @@ func (ns *NetworkScanner) scanHost(ip net.IP, ports []int) {
 		result.MAC = mac
 		result.DeviceVendor = getVendorFromMAC(mac)
 		logger.LogDebug("Хост %s: MAC адрес установлен: %s, производитель: %s", ipStr, mac, result.DeviceVendor)
-	case <-macErrChan:
+	case err := <-macErrChan:
+		_ = err
 		logger.LogDebug("Хост %s: MAC адрес не получен (ошибка или таймаут)", ipStr)
 		// Игнорируем ошибку получения MAC
 	case <-time.After(macTimeout):
@@ -964,7 +965,8 @@ func (ns *NetworkScanner) scanHost(ip net.IP, ports []int) {
 			result.Hostname = hostname[0]
 			logger.LogDebug("Хост %s: hostname установлен: %s", ipStr, hostname[0])
 		}
-	case <-hostnameErrChan:
+	case err := <-hostnameErrChan:
+		_ = err
 		logger.LogDebug("Хост %s: hostname не получен (ошибка DNS)", ipStr)
 		// Игнорируем ошибку DNS
 	case <-time.After(hostnameTimeout):

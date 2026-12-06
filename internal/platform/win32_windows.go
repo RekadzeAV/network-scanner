@@ -53,20 +53,20 @@ var (
 func getLongPtrWrapped(hwnd uintptr, index int32) uintptr {
 	proc := user32.NewProc("GetWindowLongPtrW")
 	if err := proc.Find(); err != nil {
-		ret, _, _ := user32.NewProc("GetWindowLongW").Call(hwnd, uintptr(index))
+		ret, _, _ := user32.NewProc("GetWindowLongW").Call(hwnd, uintptr(index)) //nolint:gosec // G115: int32->uintptr расширение, безопасно (индекс окна)
 		return ret
 	}
-	ret, _, _ := proc.Call(hwnd, uintptr(index))
+	ret, _, _ := proc.Call(hwnd, uintptr(index)) //nolint:gosec // G115: int32->uintptr расширение, безопасно (индекс окна)
 	return ret
 }
 
 func setLongPtrWrapped(hwnd uintptr, index int32, value uintptr) uintptr {
 	proc := user32.NewProc("SetWindowLongPtrW")
 	if err := proc.Find(); err != nil {
-		ret, _, _ := user32.NewProc("SetWindowLongW").Call(hwnd, uintptr(index), value)
+		ret, _, _ := user32.NewProc("SetWindowLongW").Call(hwnd, uintptr(index), value) //nolint:gosec // G115: int32->uintptr расширение, безопасно (индекс окна)
 		return ret
 	}
-	ret, _, _ := proc.Call(hwnd, uintptr(index), value)
+	ret, _, _ := proc.Call(hwnd, uintptr(index), value) //nolint:gosec // G115: int32->uintptr расширение, безопасно (индекс окна)
 	return ret
 }
 
@@ -107,7 +107,7 @@ func WindowRect(hwnd uintptr) (Rect, bool) {
 	if ret == 0 {
 		return Rect{}, false
 	}
-	return Rect{r.Left, r.Top, r.Right, r.Bottom}, true
+	return Rect(r), true
 }
 
 // SetWindowPos устанавливает позицию и размер окна в физических пикселях.
@@ -118,8 +118,8 @@ func SetWindowPos(hwnd uintptr, x, y, w, h int32, noActivate bool) error {
 	}
 	ret, _, err := procSetWindowPos.Call(
 		hwnd, 0,
-		uintptr(x), uintptr(y),
-		uintptr(w), uintptr(h),
+		uintptr(x), uintptr(y), //nolint:gosec // G115: int32->uintptr расширение, безопасно (координаты окна)
+		uintptr(w), uintptr(h), //nolint:gosec // G115: int32->uintptr расширение, безопасно (размеры окна)
 		flags,
 	)
 	if ret == 0 {

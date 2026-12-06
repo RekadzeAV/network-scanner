@@ -46,6 +46,26 @@
   0 FAIL, 0 DATA RACE.
 - Golden-тесты `internal/display` — ok.
 
+### Dependencies / Security (v2.4.1)
+- **Устранены уязвимости (govulncheck → 0 вызываемых):**
+  - `golang.org/x/image` v0.24.0 → v0.43.0 (GO-2026-5066/5062/5032/4815, tiff).
+  - `github.com/yuin/goldmark` v1.7.8 → v1.7.17 (GO-2026-5320, XSS).
+  - `golang.org/x/text` v0.34.0 → v0.38.0 (транзитивно, заодно выровнен).
+- **Выравнивание go.mod:** `go mod tidy` — `golang.org/x/text` перенесён в
+  блок `// indirect` (был ошибочно в основном блоке).
+
+### Tooling
+- **golangci-lint v2:** `.golangci.yml` мигрирован на схему `version: "2"`
+  (стандартные пресеты исключений, `staticcheck` без QF*/ST*, `gosec`-исключения
+  перенесены). Устранён локальный конфликт тулчейна (Go 1.25/1.26 + Fyne):
+  линтер собран локальным Go 1.26, CI lint-job обновлён до
+  `golangci/golangci-lint-action@v7` + `version: v2.15.0` + `go-version: '1.26'`.
+  Итог: `golangci-lint run ./...` — **0 issues**.
+- **Правки под v2-линтер:** errcheck на `<-chan error` (network/arp/scanner),
+  type-assertions (app/json-exporter), ineffassign (scan_controller),
+  S1016 (win32 Rect), точечные `//nolint:gosec` с обоснованием
+  (G115/G602/G703/G706), удалён мёртвый `showPluginErrorsDialog`.
+
 ### 2026-11-12: GUI-аудит D-06/N-09/N-03/N-04/S-05 + инфраструктура (docs)
 
 - **D-06 docs/GUI.md:** полная пересборка структуры по `git ls-files` (убран дубль `topology_interactive_map.go`, тестовые файлы; добавлены `controller/` (10 файлов) и `errors/` (3); версия док-та 2.4.1, дата 2026-11-10); gofmt `event_bus*.go`.
