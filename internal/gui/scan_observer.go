@@ -97,10 +97,14 @@ func (a *App) ObserveScanRunner(runner *scand.Runner, startTime time.Time, timeo
 						if a.stopButton != nil {
 							a.stopButton.Disable()
 						}
-						// Обновляем результаты: через setScanResults, чтобы версия
-						// пайплайна и кэш фильтрации были обновлены (P1-1).
-						a.setScanResults(ev.Results)
-						a.renderScanResultsView()
+					// Обновляем результаты: через setScanResults, чтобы версия
+					// пайплайна и кэш фильтрации были обновлены (P1-1).
+					a.setScanResults(ev.Results)
+					// Автосохранение снапшота в инвентарь (если включено в настройках).
+					// Ранее saveInventorySnapshotFromResults вызывался только из тестов,
+					// поэтому БД инвентаря оставалась пустой после скана.
+					a.saveInventorySnapshotFromResults(ev.Results)
+					a.renderScanResultsView()
 					})
 					return
 				case scand.EventError:

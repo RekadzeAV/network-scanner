@@ -7,6 +7,15 @@
 
 ## [Unreleased]
 
+### Fixed
+- **Fullscreen off-screen (GUI):** окно после перехода в полный экран через меню
+  могло уходить за границы монитора; добавлено выравнивание по полному
+  прямоугольнику монитора (`window_mode.go`, `correctFullscreenGeometry`).
+- **Автосохранение инвентаря:** `saveInventorySnapshotFromResults` вызывался
+  только из тестов, поэтому БД `inventory/network_inventory.db` оставалась пустой
+  после скана. Теперь снапшот сохраняется при завершении сканирования
+  (`scan_observer.go`, если включено «Автосохранять снапшот»).
+
 ### Added
 - **Дизайн-токены GUI (RD-DS-01/02/03):** в `internal/gui/theme_tokens.go`
   добавлена шкала отступов (`SpacingXXS…SpacingXXL`, 4-базовая), радиусов
