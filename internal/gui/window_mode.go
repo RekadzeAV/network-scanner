@@ -215,38 +215,19 @@ func (c *windowModeCtrl) enterFullscreen() {
 	// overlay и layout под новый размер канвы.
 	c.refreshMenuBar()
 	c.refreshUI()
-	// Дефект: после SetFullScreen окно могло уходить за границы монитора
-	// (смещение на размер рамки/неверная позиция). Явно выравниваем окно по
-	// полному прямоугольнику монитора. Размер при этом совпадает с тем, что
-	// уже выставил GLFW, поэтому масштаб канвы не меняется (нет рассинхрона).
+	// Дефект: после SetFullScreen окно могло уходить за границы монитора.
+	// Ранее это выравнивалось через platform.SetWindowPos, но прямой вызов
+	// Win32 в обход GLFW не даёт драйверу события resized/moved, из-за чего
+	// canvas.scale остаётся рассогласован с фактическим DPI → курсор «смещён»
+	// (клик приходится опускать ниже кнопки). Используем scale-безопасный
+	// Fyne API CenterOnScreen: для полноэкранного окна это и есть позиция
+	// монитора, а масштаб канвы не трогается.
 	time.AfterFunc(150*time.Millisecond, func() {
-		fyne.Do(c.correctFullscreenGeometry)
-	})
-}
-
-// correctFullscreenGeometry выравнивает окно по полному прямоугольнику монитора,
-// чтобы оно не выходило за границы экрана. Nil-безопасно; no-op без валидного HWND.
-func (c *windowModeCtrl) correctFullscreenGeometry() {
-	if c.app == nil || c.app.myWindow == nil {
-		return
-	}
-	native, ok := c.app.myWindow.(driver.NativeWindow)
-	if !ok {
-		return
-	}
-	native.RunNative(func(ctx any) {
-		hwnd := c.hwnd
-		if wc, ok := ctx.(driver.WindowsWindowContext); ok && wc.HWND != 0 {
-			hwnd = wc.HWND
-		}
-		if hwnd == 0 {
-			return
-		}
-		full, ok := platform.MonitorFullRectForWindow(hwnd)
-		if !ok || full.Width() <= 0 || full.Height() <= 0 {
-			return
-		}
-		_ = platform.SetWindowPos(hwnd, full.Left, full.Top, full.Width(), full.Height(), true)
+		fyne.Do(func() {
+			if c.app != nil && c.app.myWindow != nil {
+				c.app.myWindow.CenterOnScreen()
+			}
+		})
 	})
 }
 
