@@ -1,7 +1,7 @@
 # Архитектура проекта - Network Scanner
 
-**Версия:** 2.4.0  
-**Дата обновления:** 2026-11-02
+**Версия:** 2.4.1  
+**Дата обновления:** 2026-12-07
 
 ## Содержание
 
@@ -64,6 +64,7 @@ network-scanner/
 │   ├── services/           # Service wrappers и factory
 │   ├── scanner/            # Ядро сканирования
 │   │   ├── scanner.go      # NetworkScanner
+│   │   ├── arp.go          # ARP-функции (MAC через ARP-таблицу/pcap)
 │   │   ├── interfaces.go   # Интерфейсы (NetworkProber, PortScanner, и т.д.)
 │   │   ├── deviceclassifier/ # Определение типов устройств
 │   │   ├── plugin/         # Плагин-сканер (Probe interface)
@@ -767,6 +768,6 @@ results, err := container.GetScanner().Scan(ctx, cfg, nil)
 
 ---
 
-**Версия документа:** 2.4.0  
-**Последнее обновление:** 2026-11-02
+**Версия документа:** 2.4.1  
+**Последнее обновление:** 2026-12-07
 

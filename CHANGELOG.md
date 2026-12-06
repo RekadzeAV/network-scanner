@@ -7,6 +7,45 @@
 
 ## [Unreleased]
 
+## [2.4.1] — 2026-12-07
+
+Релиз-доводка (patch): security-хардненинг и рефакторинг без изменения
+публичного API и CLI-контрактов. План — в `docs/ROADMAP.md` (раздел «План релизов»).
+
+### Security
+- **REST API rate-limit (A1):** `rateLimitMiddleware` больше не заглушка —
+  реализован реальный per-IP лимит (fixed window, 1 с) с `429 Too Many
+  Requests` и заголовком `Retry-After`. Лимит задаётся
+  `Config.RateLimitPerSecond` (по умолчанию 10). Учтён `X-Forwarded-For`/
+  `X-Real-IP`.
+- **CORS hard-deny (A2):** для origin вне `AllowedOrigins` заголовок
+  `Access-Control-Allow-Origin` больше не подменяется на wildcard `*` —
+  CORS-заголовки не выставляются, браузер блокирует ответ. Wildcard
+  применяется только при явном `"*"` в конфигурации.
+- **redact (A4):** расширено покрытие секретов — JSON-поля
+  (`"token": "..."`), флаги `--token=...`/`--secret ...`, `access_key`,
+  `client_secret`; сужен короткий флаг `-p` (не задевает соседние флаги и
+  обычный текст).
+- **eventbus (A3):** panic в обработчике события логируется через стандартный
+  логгер (работает в release-сборке); ранее подавлялся молча.
+- **SECURITY.md (A5):** обновлена таблица поддерживаемых версий (2.4.x) и
+  добавлен раздел «Остаточные риски (v2.4.1)».
+
+### Changed / Internal
+- **Декомпозиция scanner.go (B2):** ARP-функции вынесены в
+  `internal/scanner/arp.go` (тот же пакет `scanner`, без изменения сигнатур и
+  поведения). Снижен размер `scanner.go` и риск регрессий.
+- **Документация (B1, C1):** в `docs/TECHNICAL.md` добавлена семантика
+  `Store.Diff` (ключи `mac:`/`ip:`, поведение при смене MAC); актуализирован
+  `docs/ARCHITECTURE.md`.
+
+### Verification
+- `go build ./...` — чисто; `go vet ./...` — чисто.
+- `go test ./... -short` — 52/52 пакета ok.
+- `go test -race ./internal/scanner/ ./internal/eventbus/ ./internal/redact/` —
+  0 FAIL, 0 DATA RACE.
+- Golden-тесты `internal/display` — ok.
+
 ### 2026-11-12: GUI-аудит D-06/N-09/N-03/N-04/S-05 + инфраструктура (docs)
 
 - **D-06 docs/GUI.md:** полная пересборка структуры по `git ls-files` (убран дубль `topology_interactive_map.go`, тестовые файлы; добавлены `controller/` (10 файлов) и `errors/` (3); версия док-та 2.4.1, дата 2026-11-10); gofmt `event_bus*.go`.

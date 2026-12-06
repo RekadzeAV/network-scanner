@@ -764,8 +764,10 @@ func TestCorsMiddleware_DisallowedOrigin(t *testing.T) {
 
 	handler.corsMiddleware(next).ServeHTTP(w, req)
 
-	if got := w.Header().Get("Access-Control-Allow-Origin"); got != "*" {
-		t.Errorf("expected wildcard origin, got %q", got)
+	// Hard-deny: для недоверенного origin CORS-заголовки не выставляются
+	// (ранее здесь был wildcard "*", что разрешало кросс-доменные запросы).
+	if got := w.Header().Get("Access-Control-Allow-Origin"); got != "" {
+		t.Errorf("expected no CORS header for disallowed origin, got %q", got)
 	}
 }
 

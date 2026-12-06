@@ -6,15 +6,28 @@
 
 ## Текущее состояние проекта
 
-**Версия:** v2.4.0 (released 2026-10-20)
+**Версия:** v2.4.1 (patch-релиз 2026-12-07; v2.4.0 released 2026-10-20)
 **Базовый функционал:** ✅ 100% (13/13 задач)
 **v2.1 / v2.2 backlogs:** ✅ выполнены
 **Архитектурный слой v2.3 (C1–C7):** ✅ пакеты реализованы с тестами; ✅ интеграция в приложения
 **GUI UX-аудит:** ✅ Все P0/P1/P2-дефекты закрыты (см. [UX_AUDIT.md](UX_AUDIT.md))
-**Тесты:** ✅ 52 пакета ok (`go test ./... -cover`, прогон 2026-10-20)
+**Тесты:** ✅ 52 пакета ok (`go test ./... -cover`, прогон 2026-12-07)
 **Coverage:** scanner 88.1%; api 95.2%; devicecontrol 90.8%; topology 88.3%; apperror 98.4%; commands 97.4%
-**Race detector:** ✅ `go test -race ./... -short` — 0 FAIL, 0 DATA RACE (2026-10-20; гонки M2 устранены)
-**Дата обновления:** 2026-11-07
+**Race detector:** ✅ `go test -race ./... -short` — 0 FAIL, 0 DATA RACE (2026-12-07)
+**Дата обновления:** 2026-12-07
+
+### Этап v2.4.1: Release hardening (2026-12-07) ✅
+
+Patch-доводка без изменения публичного API/CLI. Детали — в [CHANGELOG.md](../CHANGELOG.md).
+
+- [x] A1 REST API rate-limit: `rateLimitMiddleware` реализован (per-IP, fixed window, 429 + Retry-After)
+- [x] A2 CORS hard-deny: wildcard `*` для недоверенного origin убран
+- [x] A3 eventbus: panic в обработчике логируется (ранее подавлялся молча)
+- [x] A4 redact: расширено покрытие (JSON, `--token=`, `access_key`, `client_secret`), сужен `-p`
+- [x] A5 SECURITY.md: поддерживаемые версии + раздел «Остаточные риски (v2.4.1)»
+- [x] B1 TECHNICAL.md: задокументирована семантика `Store.Diff` (ключи mac/ip, смена MAC)
+- [x] B2 Декомпозиция: ARP-функции → `internal/scanner/arp.go` (тот же пакет, без изменения поведения)
+- [x] B3 Верификация: build/vet чисто, 52/52 ok, race 0, golden ok
 
 ## Завершённые этапы (100%)
 
@@ -241,31 +254,31 @@
 - [x] REST API: Bearer Token auth (P0-1)
 - [x] remote-exec: dry-run по умолчанию (P0-2)
 - [x] device-control: confirm для reboot (P0-3)
-- [ ] TLS в remoteexec — best-effort, требуется строгий режим верификации
-- [ ] Аудит-лог для всех изменяющих операций (частично реализован)
+- [x] REST API: реальный rate-limit + CORS hard-deny (v2.4.1, A1/A2)
+- [ ] TLS в remoteexec — строгий режим реализован (`StrictTLS`); остаётся
+      сделать строгий режим обязательным для всех транспортов (v2.5)
+- [ ] Аудит-лог для всех изменяющих операций (частично; расширение в v2.5)
 
 ## 📅 План релизов
 
-### v2.3.x (Q3 2026) — текущая серия
-**Входящие задачи:**
-- M1 (core coverage 85%+)
-- M2 (govulncheck, docker-compose)
-- M3 (ARCHITECTURE.md, автогенерация docs, GUI.md)
+### v2.4.1 (Q4 2026) — текущий релиз ✅
+**Цель:** release hardening (security + рефакторинг), без новой функциональности.
+- A1–A5 (security), B1–B3 (стабильность/декомпозиция), C (docs).
+- **Критерии выхода:** ✅ build/vet чисто, 52/52 ok, race 0, golden ok, CI green.
 
-**Критерии выхода:**
-- [ ] Coverage core ≥ 85%
-- [ ] Все CI checks проходят (lint, test, build, govulncheck)
-- [ ] Документация обновлена
-- [ ] Нет critical bugs
+### v2.5.0 (Q1 2027) — следующий
+- Расширения E7 (ICMP/UDP/PDF/plugin-probes), event-driven GUI.
+- Обязательный строгий TLS remoteexec; полный аудит-лог изменяющих операций.
+- Эвристика Diff «тот же IP → Changed» (после B1).
 
-### v2.4.0 (Q4 2026)
-**Цель:** Интеграция архитектурного слоя v2.3
-- E6: eventbus в scan-цикл
-- E6: configvalidation в CLI startup
-- Event-driven GUI через eventbus
-- Расширения E7 (ICMP, UDP, PDF, plugin-probes)
+### v2.3.x (Q3 2026) — завершённая серия
+**Критерии выхода (выполнены):**
+- [x] Coverage core ≥ 85%
+- [x] Все CI checks проходят (lint, test, build, govulncheck)
+- [x] Документация обновлена
+- [x] Нет critical bugs
 
-### v3.0.0 (Q1 2027)
+### v3.0.0 (Q1 2027+)
 - Метрики Prometheus + structured logging
 - Мультиплатформенное развёртывание (Docker, systemd)
 

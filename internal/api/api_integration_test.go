@@ -2208,9 +2208,10 @@ func TestIntegrationCORS_DisallowedOrigin(t *testing.T) {
 	).ServeHTTP(w, req)
 
 	allowOrigin := w.Header().Get("Access-Control-Allow-Origin")
-	// Should fall back to wildcard when origin not allowed
-	if allowOrigin != "*" {
-		t.Errorf("expected '*', got %q", allowOrigin)
+	// Hard-deny: CORS-заголовки не выставляются для недоверенного origin
+	// (ранее был fallback на wildcard "*").
+	if allowOrigin != "" {
+		t.Errorf("expected empty Allow-Origin for disallowed origin, got %q", allowOrigin)
 	}
 }
 

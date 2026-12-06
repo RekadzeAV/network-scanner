@@ -50,6 +50,7 @@
 package eventbus
 
 import (
+	"log"
 	"sync"
 	"time"
 )
@@ -213,12 +214,18 @@ func (eb *EventBus) Publish(event Event) {
 	}
 }
 
-// callHandler вызывает обработчик с recover для panic protection
+// callHandler вызывает обработчик с recover для panic protection.
+// Паника в обработчике не роняет процесс и не влияет на сканирование,
+// но логируется через стандартный логгер (работает и в release-сборке,
+// в отличие от internal/logger, который в release отключён).
 func (eb *EventBus) callHandler(handler EventHandler, event Event) {
 	defer func() {
 		if r := recover(); r != nil {
-			// Логирование panic в обработчике события
-			_ = r
+			eventType := "<unknown>"
+			if event != nil {
+				eventType = event.Type()
+			}
+			log.Printf("eventbus: recovered panic in handler for event %q: %v", eventType, r)
 		}
 	}()
 
