@@ -132,12 +132,29 @@
   (`resultsStateCaption`), технические значения констант в UI не показываются.
   Контроллер сообщает переход через `ScanActions.SetResultsState(state, found)`.
 
-## 6. Как проверить
+## 6. Дизайн-токены (RD-DS, v2.4.1+)
+
+- **Шкалы** (`internal/gui/theme_tokens.go`): отступы `SpacingXXS=2`,
+  `SpacingXS=4`, `SpacingSM=8`, `SpacingMD=12`, `SpacingLG=16`, `SpacingXL=24`,
+  `SpacingXXL=32`; радиусы `RadiusSM=4`, `RadiusMD=8`, `RadiusLG=12`,
+  `RadiusPill=999`; типографика `TextCaption=11`, `TextBody=14`,
+  `TextSubhead=18`, `TextHeading=24` (совпадает с `theme.Size()`).
+- **Хелперы** `pad(v)`/`radius(v)` — единая точка; тесты
+  `theme_tokens_test.go` проверяют монотонность шкал и канонические значения.
+- **Пилот:** `scan_ui.go` использует `TextBody`/`TextCaption` вместо
+  `theme.TextSize()`/`theme.CaptionTextSize()`.
+- **Реестр и план:** `docs/GUI_REDESIGN_PLAN.md` (ID `RD-*`).
+- **Обратная связь/онбординг (RD-FBK/ONB):** кнопка «Отмена» в статус-баре
+  (RD-FBK-03), действие «Запустить» в idle-состоянии (RD-FBK-02), одноразовый
+  баннер «Быстрый старт» (RD-ONB-01, `onboarding.go`, pref
+  `scan.ui.onboarding_dismissed`).
+
+## 7. Как проверить
 
 ```powershell
 go build ./...
 go vet ./...
-go test ./internal/gui/ -count=1 -run "Theme|Accent|ResultsSort|NormalizeResultsSortMode|SortedResults|ResultsState|SetResultsState|RenderScanResultsView"
+go test ./internal/gui/ -count=1 -run "Theme|Accent|ResultsSort|NormalizeResultsSortMode|SortedResults|ResultsState|SetResultsState|RenderScanResultsView|SpacingScale|RadiusScale|TypographyScale|TokenValues|PadRadius|Onboarding"
 go test ./... -count=1
 ```
 

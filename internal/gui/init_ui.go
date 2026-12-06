@@ -323,7 +323,15 @@ func (a *App) initUI() {
 	a.scanProgressLabel.Truncation = fyne.TextTruncateClip
 	a.layoutStatusLabel = widget.NewLabel("")
 	a.layoutStatusLabel.Truncation = fyne.TextTruncateClip
-	statusBar := container.NewBorder(nil, nil, a.statusLabel, a.layoutStatusLabel, a.scanProgressLabel)
+	// RD-FBK-03: отмена скана прямо из зоны прогресса статус-бара.
+	a.cancelScanBtn = widget.NewButtonWithIcon("Отмена", iconStop(), func() {
+		if a.scanCtrl != nil {
+			a.scanCtrl.StopScan()
+		}
+	})
+	a.cancelScanBtn.Disable()
+	statusBar := container.NewBorder(nil, nil, a.statusLabel, a.layoutStatusLabel,
+		container.NewHBox(a.scanProgressLabel, a.cancelScanBtn))
 
 	// Обёртка: тулбар + табы + статус-бар
 	mainContent := container.NewBorder(

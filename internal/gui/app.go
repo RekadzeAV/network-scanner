@@ -71,6 +71,8 @@ type App struct {
 	statusLabel                 *widget.Label
 	scanProgressLabel           *widget.Label
 	layoutStatusLabel           *widget.Label
+	cancelScanBtn               *widget.Button
+	onboardingCard              *widget.Card
 	resultsStateLabel           *widget.Label
 	autoProfileHeaderLabel      *widget.Label
 	diagnosticsLabel            *widget.Label
@@ -283,6 +285,7 @@ const (
 	prefSortAsc                 = "scan.results_sort_asc"
 	prefChipLimit               = "scan.results_chip_limit"
 	prefShowRawBanners          = "scan.results_show_raw_banners"
+	prefOnboardingDismissed     = "scan.ui.onboarding_dismissed"
 	prefFilterQuery             = "scan.results_filter_query"
 	prefOnlyOpenPorts           = "scan.results_only_open_ports"
 	prefTypeFilters             = "scan.results_type_filters"

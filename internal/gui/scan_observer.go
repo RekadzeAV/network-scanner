@@ -50,6 +50,9 @@ func (a *App) ObserveScanRunner(runner *scand.Runner, startTime time.Time, timeo
 					if a.stopButton != nil {
 						a.stopButton.Disable()
 					}
+					if a.cancelScanBtn != nil {
+						a.cancelScanBtn.Disable()
+					}
 					a.renderScanResultsView()
 				})
 				return

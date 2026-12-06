@@ -202,6 +202,59 @@ const (
 	ColorNameErrorFill   = fyne.ThemeColorName("networkErrorFill")
 )
 
+// --- Дизайн-система: шкала отступов, радиусов, типографики (RD-DS-01/02/03) ---
+//
+// Значения выражены в float32 (единицы Fyne). Шкала монотонна и покрывает
+// существующие литералы 4/8/10/12/16/24; «10» не входит в шкалу и заменяется
+// на 12 (см. RD-DS-01). Радиусы и типографическая лестница — единый источник
+// вместо разрозненных литералов в render-коде.
+
+const (
+	// Spacing — вертикальный/горизонтальный ритм (4-базовая шкала).
+	SpacingXXS float32 = 2
+	SpacingXS  float32 = 4
+	SpacingSM  float32 = 8
+	SpacingMD  float32 = 12
+	SpacingLG  float32 = 16
+	SpacingXL  float32 = 24
+	SpacingXXL float32 = 32
+)
+
+const (
+	// Radius — скругление поверхностей (чипы/карточки/кнопки).
+	RadiusSM float32 = 4
+	RadiusMD float32 = 8
+	RadiusLG float32 = 12
+	RadiusPill float32 = 999
+)
+
+const (
+	// Typography — типографическая лестница (совпадает с theme.Size()).
+	TextCaption  float32 = 11
+	TextBody     float32 = 14
+	TextSubhead  float32 = 18
+	TextHeading  float32 = 24
+)
+
+// spacingScale — упорядоченная шкала отступов для тестов/валидации.
+var spacingScale = []float32{
+	SpacingXXS, SpacingXS, SpacingSM, SpacingMD, SpacingLG, SpacingXL, SpacingXXL,
+}
+
+// radiusScale — упорядоченная шкала радиусов (Pill исключён как «бесконечный»).
+var radiusScale = []float32{RadiusSM, RadiusMD, RadiusLG}
+
+// typographyScale — упорядоченная лестница размеров текста.
+var typographyScale = []float32{
+	TextCaption, TextBody, TextSubhead, TextHeading,
+}
+
+// pad — хелпер горизонтального/вертикального отступа из шкалы Spacing.
+func pad(v float32) float32 { return v }
+
+// radius — хелпер скругления из шкалы Radius.
+func radius(v float32) float32 { return v }
+
 // accentPresetEntry — палитра пресета акцента для обоих вариантов темы.
 type accentPresetEntry struct {
 	Light accentVariant

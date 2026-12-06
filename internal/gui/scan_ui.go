@@ -8,7 +8,6 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
-	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 )
 
@@ -85,7 +84,7 @@ func (a *App) initScanUI() {
 	a.autoProfileCheck.SetChecked(true)
 	a.autoProfileInfoBtn = widget.NewButtonWithIcon("Почему изменены параметры?", iconInfo(), nil)
 	a.autoProfileStateText = canvas.NewText("", themeColorSuccess())
-	a.autoProfileStateText.TextSize = theme.TextSize()
+	a.autoProfileStateText.TextSize = TextBody
 	a.autoProfileHint = widget.NewLabel(fmt.Sprintf(
 		"Для больших подсетей автопрофиль ограничивает нагрузку: от ~%d хостов снижает threads/диапазон портов (пороги: %d/%d/%d хостов).",
 		autoProfileHostWarn,
@@ -106,7 +105,7 @@ func (a *App) initScanUI() {
 	a.recommendedProfileBtn = widget.NewButtonWithIcon("Рекомендуемые настройки", iconConfirm(), nil)
 	a.recommendedProfileInfoBtn = widget.NewButtonWithIcon("Почему?", iconHelp(), nil)
 	a.recommendedProfileBadge = canvas.NewText("Профиль: не выбран", themeColorDisabled())
-	a.recommendedProfileBadge.TextSize = theme.CaptionTextSize()
+	a.recommendedProfileBadge.TextSize = TextCaption
 
 	// Кнопка сканирования
 	a.scanButton = widget.NewButtonWithIcon("Запустить сканирование", iconScan(), nil)
@@ -193,10 +192,14 @@ func (a *App) buildScanControlsContainer() *container.Scroll {
 	// Кнопка настроек (P2-11): вместо accordion
 	settingsBtn := a.buildSettingsButton()
 
-	scanControlsContainer := container.NewVBox(
-		mainSection,
-		settingsBtn,
-	)
+	// RD-ONB-01: одноразовый баннер «Быстрый старт» (nil, если уже закрыт).
+	// Fyne Container.Add не вставляет по индексу — собираем упорядоченный срез.
+	scanObjects := make([]fyne.CanvasObject, 0, 3)
+	if banner := a.buildOnboardingBanner(); banner != nil {
+		scanObjects = append(scanObjects, banner)
+	}
+	scanObjects = append(scanObjects, mainSection, settingsBtn)
+	scanControlsContainer := container.NewVBox(scanObjects...)
 
 	return container.NewVScroll(scanControlsContainer)
 }

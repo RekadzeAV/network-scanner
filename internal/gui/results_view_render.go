@@ -36,8 +36,12 @@ func (a *App) renderScanResultsView() {
 				"Ожидание сканирования",
 				"Результаты появятся здесь после запуска сканирования.",
 				iconScan(),
-				"",
-				nil,
+				"Запустить сканирование",
+				func() {
+					if a.scanCtrl != nil {
+						a.scanCtrl.StartScan(a.scanResults)
+					}
+				},
 			),
 		}
 		a.resultsBody.Refresh()

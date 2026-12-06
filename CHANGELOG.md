@@ -7,6 +7,29 @@
 
 ## [Unreleased]
 
+### Added
+- **Дизайн-токены GUI (RD-DS-01/02/03):** в `internal/gui/theme_tokens.go`
+  добавлена шкала отступов (`SpacingXXS…SpacingXXL`, 4-базовая), радиусов
+  (`RadiusSM/MD/LG/Pill`) и типографическая лестница
+  (`TextCaption/TextBody/TextSubhead/TextHeading`) с хелперами `pad`/`radius`.
+  Пилотное применение — `scan_ui.go` (размеры `canvas.Text` через токены).
+  План редизайна и реестр ID — `docs/GUI_REDESIGN_PLAN.md`.
+- **Отмена скана из статус-бара (RD-FBK-03):** кнопка «Отмена» в зоне прогресса
+  статус-бара; включается на старте скана, выключается на всех терминальных
+  событиях (`init_ui.go`, `event_bus.go`, `scan_observer.go`).
+- **Действие в idle-состоянии результатов (RD-FBK-02):** пустой экран ожидания
+  получил кнопку «Запустить сканирование» (`results_view_render.go`).
+- **Онбординг первого запуска (RD-ONB-01):** одноразовый баннер «Быстрый старт»
+  (`onboarding.go`, pref `scan.ui.onboarding_dismissed`).
+
+### Documentation
+- **План редизайна GUI:** `docs/GUI_REDESIGN_PLAN.md` — реестр остаточных
+  дефектов с ID (`RD-*`) в стиле `GUI_DESIGN_RECOMMENDATIONS.md`, поэтапный
+  план и верификация статуса по коду v2.4.1.
+- **План развития плагинов:** в `docs/ROADMAP.md` добавлен раздел «План развития
+  плагинов» (4 категории: Discovery, Security, Integration, Automation) как
+  отдельный пост-релизный эпик поверх системы плагинов L2.
+
 ## [2.4.1] — 2026-12-07
 
 Релиз-доводка (patch): security-хардненинг и рефакторинг без изменения

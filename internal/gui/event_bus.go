@@ -46,6 +46,9 @@ func (a *App) SubscribeToScanEvents(bus *eventbus.EventBus) {
 			if a.stopButton != nil {
 				a.stopButton.Enable()
 			}
+			if a.cancelScanBtn != nil {
+				a.cancelScanBtn.Enable()
+			}
 			a.setResultsState(resultsStateScanning, 0)
 			a.setScanProgress("Сканирование…")
 		})
